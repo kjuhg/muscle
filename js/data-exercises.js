@@ -185,6 +185,15 @@ slider_leg_curl|슬라이더 레그 컬|r|bw|HAM|gx ga
 db_leg_curl|덤벨 레그 컬|wr|db,bench|HAM|ga
 band_walk|밴드 사이드 워크|r|band|gm|gx hr
 band_kickback|밴드 킥백|r|band|gx|HAM
+band_step_press|밴드 스텝 체스트 프레스|r|band,step|PEC|df TRI
+band_step_fly|밴드 스텝 플라이|r|band,step|PEC|df
+band_step_row|밴드 시티드 로우|r|band,step|tm rh LAT|bi dr
+band_step_up|밴드 스텝업|r|band,step|QUAD gx|HAM gm
+band_squat|밴드 스쿼트|r|band|QUAD gx|ad
+band_good_morning|밴드 굿모닝|r|band|HAM gx|es
+band_upright_row|밴드 업라이트 로우|r|band|ds tu|df
+band_front_raise|밴드 프론트 레이즈|r|band|df|ds pu
+band_overhead_ext|밴드 오버헤드 익스텐션|r|band|tlg|tlt tmd
 standing_calf|스탠딩 카프 레이즈|wr|db|ga|so
 single_calf|싱글 레그 카프 레이즈|wr|db|ga|so
 seated_calf|시티드 카프 레이즈|wr|db|so|ga

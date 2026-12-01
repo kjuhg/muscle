@@ -9,7 +9,7 @@ const BIG_REGIONS = ['chest', 'back', 'thigh', 'glute'];
 // 운동 종류: 'big' 여러 관절 큰 운동 / 'small' 한 관절 작은 운동 / 'core' 코어·버티기
 // 근육만으로 나누면 틀리는 종목은 직접 정함
 const KIND_FIX = {};
-'db_floor_fly db_fly db_incline_fly band_fly pec_deck cable_crossover low_cable_fly svend_press db_pullover y_raise reverse_snow_angel superman straight_arm_pulldown band_pull_apart hip_bridge single_leg_bridge donkey_kick slider_leg_curl db_leg_curl band_kickback lying_leg_curl seated_leg_curl cable_kickback dead_hang towel_hang farmers_walk'
+'db_floor_fly db_fly db_upright_row band_upright_row band_step_fly band_front_raise db_incline_fly band_fly pec_deck cable_crossover low_cable_fly svend_press db_pullover y_raise reverse_snow_angel superman straight_arm_pulldown band_pull_apart hip_bridge single_leg_bridge elevated_bridge donkey_kick slider_leg_curl db_leg_curl band_kickback lying_leg_curl seated_leg_curl cable_kickback dead_hang towel_hang farmers_walk'
   .split(' ').forEach(id => KIND_FIX[id] = 'small');
 'situp leg_raise flutter_kick v_up mountain_climber hanging_knee_raise hanging_leg_raise toes_to_bar bird_dog'
   .split(' ').forEach(id => KIND_FIX[id] = 'core');
