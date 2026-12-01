@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-29 8 236 188"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><line x1="-400.0" y1="181.0" x2="800.0" y2="181.0" stroke="#c3ccd3" stroke-width="3" stroke-linecap="round"/>
+<rect x="100" y="170" width="60" height="10" rx="3" fill="#e4e9ed" stroke="#c3ccd3" stroke-width="2.5"/>
+<circle cx="120.0" cy="90.0" r="7" fill="#b5c0c8" stroke="#fff" stroke-width="1.5"/>
+<line x1="122.0" y1="88.0" x2="127.2" y2="128.7" stroke="#9aa9b4" stroke-width="11" stroke-linecap="round"/>
+<line x1="127.2" y1="128.7" x2="120.0" y2="167.0" stroke="#9aa9b4" stroke-width="9.9" stroke-linecap="round"/>
+<line x1="120.0" y1="167.0" x2="132.0" y2="167.0" stroke="#9aa9b4" stroke-width="8.8" stroke-linecap="round"/>
+<line x1="122.0" y1="38.0" x2="113.8" y2="64.8" stroke="#9aa9b4" stroke-width="10" stroke-linecap="round"/>
+<line x1="113.8" y1="64.8" x2="120.0" y2="90.0" stroke="#9aa9b4" stroke-width="9.0" stroke-linecap="round"/>
+<line x1="122.0" y1="88.0" x2="122.0" y2="38.0" stroke="#24323c" stroke-width="17" stroke-linecap="round"/>
+<line x1="122.0" y1="38.0" x2="122.0" y2="31.0" stroke="#24323c" stroke-width="9" stroke-linecap="round"/>
+<circle cx="122.0" cy="21.5" r="9.5" fill="#24323c"/>
+<circle cx="118.0" cy="88.0" r="6" fill="#e5533c"/>
+<line x1="122.0" y1="88.0" x2="130.0" y2="128.2" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="130.0" y1="128.2" x2="126.0" y2="167.0" stroke="#24323c" stroke-width="10.8" stroke-linecap="round"/>
+<line x1="126.0" y1="167.0" x2="138.0" y2="167.0" stroke="#24323c" stroke-width="9.600000000000001" stroke-linecap="round"/>
+<line x1="126.6" y1="94.6" x2="131.7" y2="120.3" stroke="#e5533c" stroke-width="5.4" stroke-linecap="round"/>
+<line x1="122.0" y1="38.0" x2="115.8" y2="65.3" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="115.8" y1="65.3" x2="124.0" y2="90.0" stroke="#24323c" stroke-width="9.450000000000001" stroke-linecap="round"/>
+<circle cx="124.0" cy="90.0" r="7" fill="#5b6b78" stroke="#fff" stroke-width="1.5"/>
+<path d="M150.0,120.0 Q108.0,122.0 92.1,155.5" fill="none" stroke="#4f6170" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>
+<polygon points="90.0,160.0 89.5,152.0 96.5,155.3" fill="#4f6170" stroke="#4f6170" stroke-width="1.5" stroke-linejoin="round"/></svg>

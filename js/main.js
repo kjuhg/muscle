@@ -3,6 +3,8 @@ import {REGIONS, MAIN_REGIONS, GROUPS, GOALS, EQUIP, CODES, groupName, regionNam
 import {EXERCISES, TYPES, buildExercise} from './data-exercises.js';
 import {DESC} from './data-desc.js';
 import {IMG} from './data-img.js';
+import {OWN} from './data-img-own.js';
+OWN.forEach(id => { if (!IMG[id]) IMG[id] = 'own'; });   // 사진·선 그림이 없으면 직접 그린 그림
 import * as store from './store.js';
 import * as A from './analysis.js';
 import * as body from './body.js';
@@ -369,7 +371,7 @@ function prepCard(k, d){
   return `<section class="card stack prep"><div class="row between"><h2>준비운동 <span class="sub">약 ${P.drills.length + 1}분</span></h2></div>
     <p class="sub">오늘 쓸 관절: ${esc(P.joints.join(', '))}. 근육보다 힘줄·관절이 늦게 데워져서, 무게를 들기 전에 가볍게 풀어 주세요.${P.painJoints.length ? `<br><b style="color:var(--fg);font-weight:500">최근 ${esc(P.painJoints.join(', '))} 통증 표시가 있어서 하나 더 넣었어요.</b>` : ''}</p>
     <div class="stack" style="gap:6px">${P.drills.map(x => { const e = {id:x.img || x.id, name:x.name};
-      return `<details class="how prepitem"><summary><b>${esc(x.name)}</b> <span class="sub">${esc(x.dose)} · ${esc(x.j)}</span></summary><div class="exdesc">${exAnim(e)}<p>${esc(x.how)}</p></div></details>`; }).join('')}</div>
+      return `<details class="how prepitem"><summary><b>${esc(x.name)}</b> <span class="sub">${esc(x.dose)} · ${esc(x.j)}</span></summary><div class="exdesc">${exAnim(e)}<p>${esc(x.how)}</p>${IMG[e.id] === 'own' ? `<div class="credit">${IMG_CREDIT.own}</div>` : ''}</div></details>`; }).join('')}</div>
     <div class="row"><button class="btn sm primary" id="prepDone">다 했어요</button><button class="btn sm ghost" id="prepSkip">오늘은 건너뛰기</button></div></section>`;
 }
 function setText(ex, s){ const t = setText0(ex, s); return s && s.wu ? `W ${t}` : t; }
@@ -1209,11 +1211,12 @@ function renderEx(){
 const videoUrl = e => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e.name.replace(/\s*\(.*?\)/g, '') + ' 운동 자세');
 const videoLink = e => `<a class="btn sm" href="${videoUrl(e)}" target="_blank" rel="noopener">▶ 영상으로 보기</a>`;
 // 시작 자세 · 끝 자세 그림을 번갈아 보여주기 (CSS 애니메이션)
-const IMG_CREDIT = {ek:'그림: Everkinetic (CC BY-SA 4.0)', fe:'사진: free-exercise-db (퍼블릭 도메인)'};
+const IMG_CREDIT = {ek:'그림: Everkinetic (CC BY-SA 4.0)', fe:'사진: free-exercise-db (퍼블릭 도메인)', own:'그림: 머슬 (빨간색 = 힘이 들어가는 곳)'};
 function exAnim(e){
   const src = IMG[e.id]; if (!src) return '';
+  const x = src === 'own' ? 'svg' : 'jpg';
   return `<div class="exanim" role="img" aria-label="${esc(e.name)} 시작 자세와 끝 자세">
-    <img src="img/ex/${e.id}-a.jpg" alt="" loading="lazy"><img class="b" src="img/ex/${e.id}-b.jpg" alt="" loading="lazy">
+    <img src="img/ex/${e.id}-a.${x}" alt="" loading="lazy"><img class="b" src="img/ex/${e.id}-b.${x}" alt="" loading="lazy">
     <span class="st s1">① 시작</span><span class="st s2">② 끝</span></div>`;
 }
 function howBlock(e){

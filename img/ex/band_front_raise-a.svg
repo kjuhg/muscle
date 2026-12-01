@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="13 18 223 178"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><line x1="-400.0" y1="181.0" x2="800.0" y2="181.0" stroke="#c3ccd3" stroke-width="3" stroke-linecap="round"/>
+<line x1="102.0" y1="176.0" x2="106.0" y2="100.0" stroke="#2a9d8f" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+<line x1="100.0" y1="98.0" x2="104.6" y2="138.7" stroke="#9aa9b4" stroke-width="11" stroke-linecap="round"/>
+<line x1="104.6" y1="138.7" x2="97.0" y2="177.0" stroke="#9aa9b4" stroke-width="9.9" stroke-linecap="round"/>
+<line x1="97.0" y1="177.0" x2="109.0" y2="177.0" stroke="#9aa9b4" stroke-width="8.8" stroke-linecap="round"/>
+<line x1="100.0" y1="48.0" x2="96.5" y2="75.8" stroke="#9aa9b4" stroke-width="10" stroke-linecap="round"/>
+<line x1="96.5" y1="75.8" x2="106.0" y2="100.0" stroke="#9aa9b4" stroke-width="9.0" stroke-linecap="round"/>
+<line x1="100.0" y1="98.0" x2="100.0" y2="48.0" stroke="#24323c" stroke-width="17" stroke-linecap="round"/>
+<line x1="100.0" y1="48.0" x2="100.0" y2="41.0" stroke="#24323c" stroke-width="9" stroke-linecap="round"/>
+<circle cx="100.0" cy="31.5" r="9.5" fill="#24323c"/>
+<line x1="100.0" y1="98.0" x2="107.7" y2="138.3" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="107.7" y1="138.3" x2="103.0" y2="177.0" stroke="#24323c" stroke-width="10.8" stroke-linecap="round"/>
+<line x1="103.0" y1="177.0" x2="115.0" y2="177.0" stroke="#24323c" stroke-width="9.600000000000001" stroke-linecap="round"/>
+<line x1="100.0" y1="48.0" x2="98.1" y2="75.9" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="98.1" y1="75.9" x2="108.0" y2="100.0" stroke="#24323c" stroke-width="9.450000000000001" stroke-linecap="round"/>
+<circle cx="100.0" cy="48.0" r="5.5" fill="#e5533c"/>
+<line x1="102.0" y1="176.0" x2="108.0" y2="100.0" stroke="#2a9d8f" stroke-width="3" stroke-linecap="round"/>
+<path d="M122.0,100.0 Q128.5,75.5 147.4,67.9" fill="none" stroke="#4f6170" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>
+<polygon points="152.0,66.0 146.9,72.2 144.1,65.1" fill="#4f6170" stroke="#4f6170" stroke-width="1.5" stroke-linejoin="round"/></svg>

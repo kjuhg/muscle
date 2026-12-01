@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-17 5 239 191"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><line x1="-400.0" y1="181.0" x2="800.0" y2="181.0" stroke="#c3ccd3" stroke-width="3" stroke-linecap="round"/>
+<line x1="90.0" y1="97.0" x2="89.4" y2="138.0" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="89.4" y1="138.0" x2="90.0" y2="177.0" stroke="#24323c" stroke-width="11" stroke-linecap="round"/>
+<line x1="90.0" y1="177.0" x2="84.0" y2="177.0" stroke="#24323c" stroke-width="8" stroke-linecap="round"/>
+<line x1="110.0" y1="97.0" x2="110.6" y2="138.0" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="110.6" y1="138.0" x2="110.0" y2="177.0" stroke="#24323c" stroke-width="11" stroke-linecap="round"/>
+<line x1="110.0" y1="177.0" x2="116.0" y2="177.0" stroke="#24323c" stroke-width="8" stroke-linecap="round"/>
+<line x1="110.1" y1="104.4" x2="110.5" y2="129.8" stroke="#e5533c" stroke-width="6" stroke-linecap="round"/>
+<path d="M81,48 L119,48 Q118,61 109,80 Q119.5,87 118.5,97 Q117,105 105,105 L95,105 Q83,105 81.5,97 Q80.5,87 91,80 Q82,61 81,48Z" fill="#24323c" stroke="#24323c" stroke-width="4" stroke-linejoin="round"/>
+<line x1="100.0" y1="45.0" x2="100.0" y2="38.0" stroke="#24323c" stroke-width="9" stroke-linecap="round"/>
+<circle cx="100" cy="28.5" r="9.5" fill="#24323c"/>
+<path d="M89,85 Q83,89 84,98" fill="none" stroke="#e5533c" stroke-width="5" stroke-linecap="round"/>
+<path d="M111,85 Q117,89 116,98" fill="none" stroke="#e5533c" stroke-width="5" stroke-linecap="round"/>
+<line x1="81.0" y1="49.0" x2="75.4" y2="76.4" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="75.4" y1="76.4" x2="71.0" y2="102.1" stroke="#24323c" stroke-width="9.5" stroke-linecap="round"/>
+<line x1="119.0" y1="49.0" x2="124.6" y2="76.4" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="124.6" y1="76.4" x2="129.0" y2="102.1" stroke="#24323c" stroke-width="9.5" stroke-linecap="round"/>
+<circle cx="71.0" cy="102.1" r="7" fill="#5b6b78" stroke="#fff" stroke-width="1.5"/>
+<circle cx="129.0" cy="102.1" r="7" fill="#5b6b78" stroke="#fff" stroke-width="1.5"/>
+<path d="M84.0,160.0 Q101.2,174.4 117.4,167.9" fill="none" stroke="#4f6170" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>
+<polygon points="122.0,166.0 116.9,172.2 114.1,165.1" fill="#4f6170" stroke="#4f6170" stroke-width="1.5" stroke-linejoin="round"/></svg>

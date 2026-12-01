@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0 107 188 104"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><line x1="-400.0" y1="181.0" x2="800.0" y2="181.0" stroke="#c3ccd3" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="26.0" cy="178.5" rx="8" ry="2.5" fill="#c3ccd3"/>
+<line x1="100.0" y1="150.0" x2="60.7" y2="161.6" stroke="#9aa9b4" stroke-width="11" stroke-linecap="round"/>
+<line x1="60.7" y1="161.6" x2="23.6" y2="173.8" stroke="#9aa9b4" stroke-width="9.9" stroke-linecap="round"/>
+<line x1="23.6" y1="173.8" x2="23.6" y2="161.8" stroke="#9aa9b4" stroke-width="8.8" stroke-linecap="round"/>
+<line x1="146.7" y1="167.9" x2="118.8" y2="170.1" stroke="#9aa9b4" stroke-width="10" stroke-linecap="round"/>
+<line x1="118.8" y1="170.1" x2="94.0" y2="178.0" stroke="#9aa9b4" stroke-width="9.0" stroke-linecap="round"/>
+<line x1="100.0" y1="150.0" x2="146.7" y2="167.9" stroke="#24323c" stroke-width="17" stroke-linecap="round"/>
+<line x1="146.7" y1="167.9" x2="153.7" y2="167.9" stroke="#24323c" stroke-width="9" stroke-linecap="round"/>
+<circle cx="163.2" cy="167.9" r="9.5" fill="#24323c"/>
+<circle cx="98.6" cy="153.7" r="6" fill="#e5533c"/>
+<line x1="100.0" y1="150.0" x2="60.6" y2="161.5" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="60.6" y1="161.5" x2="23.5" y2="173.5" stroke="#24323c" stroke-width="10.8" stroke-linecap="round"/>
+<line x1="23.5" y1="173.5" x2="23.5" y2="161.5" stroke="#24323c" stroke-width="9.600000000000001" stroke-linecap="round"/>
+<line x1="93.8" y1="155.1" x2="69.4" y2="162.2" stroke="#e5533c" stroke-width="5.4" stroke-linecap="round"/>
+<line x1="146.7" y1="167.9" x2="118.8" y2="165.5" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="118.8" y1="165.5" x2="96.0" y2="178.0" stroke="#24323c" stroke-width="9.450000000000001" stroke-linecap="round"/>
+<path d="M30.0,160.0 Q46.0,160.0 57.0,160.0" fill="none" stroke="#4f6170" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>
+<polygon points="62.0,160.0 55.0,163.8 55.0,156.2" fill="#4f6170" stroke="#4f6170" stroke-width="1.5" stroke-linejoin="round"/></svg>

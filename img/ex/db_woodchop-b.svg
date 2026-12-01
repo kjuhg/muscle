@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-19 2 242 194"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><line x1="-400.0" y1="181.0" x2="800.0" y2="181.0" stroke="#c3ccd3" stroke-width="3" stroke-linecap="round"/>
+<line x1="90.0" y1="114.0" x2="60.3" y2="142.3" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="60.3" y1="142.3" x2="78.0" y2="177.0" stroke="#24323c" stroke-width="11" stroke-linecap="round"/>
+<line x1="78.0" y1="177.0" x2="72.0" y2="177.0" stroke="#24323c" stroke-width="8" stroke-linecap="round"/>
+<line x1="110.0" y1="114.0" x2="139.7" y2="142.3" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="139.7" y1="142.3" x2="122.0" y2="177.0" stroke="#24323c" stroke-width="11" stroke-linecap="round"/>
+<line x1="122.0" y1="177.0" x2="128.0" y2="177.0" stroke="#24323c" stroke-width="8" stroke-linecap="round"/>
+<g transform="rotate(-22 100 112)"><path d="M81,65 L119,65 Q118,78 109,97 Q119.5,104 118.5,114 Q117,122 105,122 L95,122 Q83,122 81.5,114 Q80.5,104 91,97 Q82,78 81,65Z" fill="#24323c" stroke="#24323c" stroke-width="4" stroke-linejoin="round"/><line x1="100.0" y1="62.0" x2="100.0" y2="55.0" stroke="#24323c" stroke-width="9" stroke-linecap="round"/><circle cx="100" cy="45.5" r="9.5" fill="#24323c"/><line x1="90.0" y1="82.0" x2="92.0" y2="97.0" stroke="#e5533c" stroke-width="5" stroke-linecap="round"/><line x1="110.0" y1="82.0" x2="108.0" y2="97.0" stroke="#e5533c" stroke-width="5" stroke-linecap="round"/></g>
+<line x1="65.2" y1="76.5" x2="64.1" y2="104.4" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="64.1" y1="104.4" x2="64.0" y2="130.4" stroke="#24323c" stroke-width="9.5" stroke-linecap="round"/>
+<line x1="100.4" y1="62.2" x2="88.2" y2="87.4" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="88.2" y1="87.4" x2="76.3" y2="110.5" stroke="#24323c" stroke-width="9.5" stroke-linecap="round"/>
+<circle cx="62.0" cy="134.4" r="7" fill="#5b6b78" stroke="#fff" stroke-width="1.5"/></svg>
