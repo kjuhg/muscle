@@ -236,3 +236,14 @@ a.btn{text-decoration:none;color:var(--fg);display:inline-flex;align-items:cente
 .exname{all:unset;cursor:pointer;font:inherit;color:inherit}
 .exname .q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);font-size:11px;color:var(--mute);vertical-align:2px;margin-left:2px}
 .exname:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* 동작 그림: 시작/끝 자세를 1.2초마다 바꿔 보여줌 */
+.exanim{position:relative;height:220px;background:#fff;border-radius:10px;overflow:hidden;margin-bottom:8px}
+.exanim img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.exanim .b,.exanim .s2{animation:exflip 2.4s steps(1) infinite}
+.exanim .s1{animation:exflip2 2.4s steps(1) infinite}
+@keyframes exflip{0%{opacity:0}50%{opacity:1}}
+@keyframes exflip2{0%{opacity:1}50%{opacity:0}}
+.exanim .st{position:absolute;left:8px;bottom:6px;background:rgba(12,16,19,.75);color:#fff;font-size:12px;padding:2px 8px;border-radius:8px}
+.exdesc .credit{position:static;text-align:left;padding:0;font-size:11px;color:var(--mute);margin-top:6px}
+@media (prefers-reduced-motion:reduce){.exanim .b,.exanim .s2,.exanim .s1{animation-duration:5s}}

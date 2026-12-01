@@ -2,6 +2,7 @@
 import {REGIONS, MAIN_REGIONS, GROUPS, GOALS, EQUIP, CODES, groupName, regionName} from './data-muscles.js';
 import {EXERCISES, TYPES, buildExercise} from './data-exercises.js';
 import {DESC} from './data-desc.js';
+import {IMG} from './data-img.js';
 import * as store from './store.js';
 import * as A from './analysis.js';
 import * as body from './body.js';
@@ -1083,9 +1084,17 @@ function renderEx(){
 // 하는 법 + 영상 검색 링크 (유튜브 검색 결과를 새 창으로)
 const videoUrl = e => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e.name.replace(/\s*\(.*?\)/g, '') + ' 운동 자세');
 const videoLink = e => `<a class="btn sm" href="${videoUrl(e)}" target="_blank" rel="noopener">▶ 영상으로 보기</a>`;
+// 시작 자세 · 끝 자세 그림을 번갈아 보여주기 (CSS 애니메이션)
+const IMG_CREDIT = {ek:'그림: Everkinetic (CC BY-SA 4.0)', fe:'사진: free-exercise-db (퍼블릭 도메인)'};
+function exAnim(e){
+  const src = IMG[e.id]; if (!src) return '';
+  return `<div class="exanim" role="img" aria-label="${esc(e.name)} 시작 자세와 끝 자세">
+    <img src="img/ex/${e.id}-a.jpg" alt="" loading="lazy"><img class="b" src="img/ex/${e.id}-b.jpg" alt="" loading="lazy">
+    <span class="st s1">① 시작</span><span class="st s2">② 끝</span></div>`;
+}
 function howBlock(e){
   const D = DESC[e.id];
-  return `<div class="exdesc">${D ? `<div class="label">하는 법</div><p>${esc(D.how)}</p><div class="label">요령</div><p>${esc(D.tip)}</p>` : '<p class="sub">이 종목은 설명이 없어요. 영상으로 확인해 보세요.</p>'}<div class="row">${videoLink(e)}</div></div>`;
+  return `<div class="exdesc">${exAnim(e)}${D ? `<div class="label">하는 법</div><p>${esc(D.how)}</p><div class="label">요령</div><p>${esc(D.tip)}</p>` : '<p class="sub">이 종목은 설명이 없어요. 영상으로 확인해 보세요.</p>'}<div class="row">${videoLink(e)}</div>${IMG[e.id] ? `<div class="credit">${IMG_CREDIT[IMG[e.id]]}</div>` : ''}</div>`;
 }
 function openExDetail(id, opt = {}){
   const e = exById(id), last = store.lastFor(id, '9999');
