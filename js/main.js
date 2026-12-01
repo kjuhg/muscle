@@ -32,8 +32,9 @@ function rebuildEx(){
 }
 const exById = id => exMap[id];
 const allEx = () => Object.values(exMap);
-const owned = ex => ex.equip.every(q => q === 'bw' || store.state.settings.equip.includes(q));
-const equipText = ex => ex.equip.map(q => EQUIP[q] || q).join(' + ');
+// 장비 'a/b'는 둘 중 하나만 있으면 돼요 (예: 'bench/step' = 벤치나 스텝박스)
+const owned = ex => ex.equip.every(q => q.split('/').some(x => x === 'bw' || store.state.settings.equip.includes(x)));
+const equipText = ex => ex.equip.map(q => q.split('/').map(x => EQUIP[x] || x).join(' 또는 ')).join(' + ');
 const muscleText = (list, n = 3) => list.slice(0, n).map(groupName).join(', ') + (list.length > n ? ` 외 ${list.length - n}` : '');
 
 /* ---------- 분석 ---------- */

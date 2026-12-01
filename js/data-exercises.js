@@ -155,25 +155,31 @@ wall_sit|월싯|t|bw|QUAD|gx
 goblet_squat|고블릿 스쿼트|wr|db|QUAD gx|ad ra
 db_squat|덤벨 스쿼트|wr|db|QUAD gx|ad HAM
 sumo_squat|덤벨 스모 스쿼트|wr|db|ad gx|QUAD
-bulgarian_split|불가리안 스플릿 스쿼트|wr|db|QUAD gx|ad HAM gm
+bulgarian_split|불가리안 스플릿 스쿼트|wr|db,bench/step|QUAD gx|ad HAM gm
 split_squat|스플릿 스쿼트|wr|db|QUAD gx|ad
 db_lunge|덤벨 런지|wr|db|QUAD gx|ad HAM
 reverse_lunge|리버스 런지|wr|db|gx QUAD|HAM ad
 walking_lunge|워킹 런지|wr|db|QUAD gx|ad CALF
 lateral_lunge|사이드 런지|wr|db|ad QUAD|gx gm
 curtsy_lunge|커트시 런지|wr|db|gx gm|QUAD ad
-step_up|스텝업|wr|db,bench|QUAD gx|HAM
+step_up|스텝업|wr|db,bench/step|QUAD gx|HAM
+bw_step_up|맨몸 스텝업|r|step|QUAD gx|HAM gm
+lateral_step_up|사이드 스텝업|r|step|QUAD gm|gx ad
+step_down|스텝다운|r|step|QUAD|gm gx
+deficit_reverse_lunge|디피싯 리버스 런지|wr|db,step|QUAD gx|ad HAM
+elevated_bridge|발 올린 힙 브릿지|r|step|gx HAM|
+deficit_calf|스텝 카프 레이즈|r|step|CALF|
 db_rdl|덤벨 루마니안 데드리프트|wr|db|HAM gx|es ff
 single_leg_rdl|싱글 레그 루마니안 데드리프트|wr|db|HAM gx|gm es
 db_deadlift|덤벨 데드리프트|wr|db|gx HAM es|vg ff tu
 hip_bridge|힙 브릿지|r|bw|gx|HAM
 single_leg_bridge|싱글 레그 힙 브릿지|r|bw|gx|HAM gm
-db_hip_thrust|덤벨 힙 쓰러스트|wr|db,bench|gx|HAM ad
+db_hip_thrust|덤벨 힙 쓰러스트|wr|db,bench/step|gx|HAM ad
 donkey_kick|덩키 킥|r|bw|gx|HAM
 fire_hydrant|파이어 하이드런트|r|bw|gm hr|gx
 clamshell|클램쉘|r|bw|gm hr|
 side_leg_raise|사이드 레그 레이즈|r|bw|gm|hr
-copenhagen_plank|코펜하겐 플랭크|t|bw,bench|ad ob|
+copenhagen_plank|코펜하겐 플랭크|t|bw,bench/step|ad ob|
 nordic_curl|노르딕 컬|r|bw|HAM|ga
 slider_leg_curl|슬라이더 레그 컬|r|bw|HAM|gx ga
 db_leg_curl|덤벨 레그 컬|wr|db,bench|HAM|ga
@@ -183,7 +189,7 @@ standing_calf|스탠딩 카프 레이즈|wr|db|ga|so
 single_calf|싱글 레그 카프 레이즈|wr|db|ga|so
 seated_calf|시티드 카프 레이즈|wr|db|so|ga
 tibialis_raise|티비알리스 레이즈|r|bw|tib|
-box_jump|박스 점프|r|bw|QUAD gx|CALF
+box_jump|박스 점프|r|step|QUAD gx|CALF
 bb_squat|바벨 백스쿼트|wr|bb|QUAD gx|ad HAM es
 bb_front_squat|바벨 프론트 스쿼트|wr|bb|QUAD|gx ra es
 bb_rdl|바벨 루마니안 데드리프트|wr|bb|HAM gx|es ff

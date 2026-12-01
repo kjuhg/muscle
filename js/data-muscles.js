@@ -130,7 +130,7 @@ export const GOALS = {
 };
 
 export const EQUIP = {
-  bw:'맨몸', db:'덤벨', pb:'풀업바', band:'밴드', bench:'벤치(의자)', kb:'케틀벨', wheel:'앱 휠', grip:'악력기',
+  bw:'맨몸', db:'덤벨', pb:'풀업바', band:'밴드', bench:'벤치(의자)', step:'스텝박스', kb:'케틀벨', wheel:'앱 휠', grip:'악력기',
   bb:'바벨', mc:'머신', cb:'케이블', dip:'딥스대',
 };
 export const HOME_EQUIP = ['bw', 'db', 'pb'];
