@@ -316,7 +316,7 @@ function renderLog(){
       if (!ex) return `<article class="card entry"><header><h3>알 수 없는 종목 (${esc(en.ex)})</h3><button class="btn sm danger" data-rm="${ei}">삭제</button></header></article>`;
       const last = store.lastFor(ex.id, k);
       return `<article class="card entry">
-        <header><div><h3>${esc(ex.name)}</h3><div class="muscles">${ex.type === 'c' ? '유산소' : `주동근 ${esc(muscleText(ex.primary))}${ex.secondary.length ? ` · 보조 ${esc(muscleText(ex.secondary, 2))}` : ''}`}</div></div>
+        <header><div><h3><button class="exname" data-info="${ex.id}" aria-label="${esc(ex.name)} 하는 법 보기">${esc(ex.name)} <span class="q">?</span></button></h3><div class="muscles">${ex.type === 'c' ? '유산소' : `주동근 ${esc(muscleText(ex.primary))}${ex.secondary.length ? ` · 보조 ${esc(muscleText(ex.secondary, 2))}` : ''}`}</div></div>
           <div class="eact"><button class="icon sm" data-mv="${ei}:-1" aria-label="${esc(ex.name)} 위로" ${ei ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="icon sm" data-mv="${ei}:1" aria-label="${esc(ex.name)} 아래로" ${ei < d.entries.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="btn sm ghost" data-rm="${ei}" aria-label="${esc(ex.name)} 삭제">삭제</button></div></header>
         ${last ? `<div class="prev">지난 기록 ${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(ex, s))).join(' · ')}</div>` : ''}
         ${suggestBox(ex, last, k, ei, en.sets.filter(s => !s.wu).length, en, d.entries.slice(0, ei))}
@@ -360,6 +360,7 @@ function renderLog(){
   });
   $$('[data-pain]').forEach(b => b.onclick = () => openPain(k, +b.dataset.pain));
   const rsv = $('#rSave'); if (rsv) rsv.onclick = () => saveDayAsRoutine(k);
+  $$('[data-info]').forEach(b => b.onclick = () => openExDetail(b.dataset.info, {inLog:true}));
   $$('[data-mv]').forEach(b => b.onclick = () => {
     const [ei, dir] = b.dataset.mv.split(':').map(Number), es = store.day(k).entries, j = ei + dir;
     if (j < 0 || j >= es.length) return;
@@ -676,7 +677,8 @@ function openRecommend(){
     <p class="sub" style="line-height:1.6">이번 주에 모자란 근육 위주로, 가진 장비로 할 수 있는 종목을 골랐어요.${tiredRegions.length ? ` 최근 2일 많이 쓴 <b>${esc(tiredRegions.join(', '))}</b>은(는) 쉬게 했어요.` : ''}</p>
     ${R.picks.length ? `<div class="stack">${R.picks.map(p => `<div class="ritem">
         <div class="row between"><b>${esc(p.ex.name)}</b><span class="num sub">${p.sets.length}세트</span></div>
-        <div class="sub">${esc(p.plan)}${p.why ? ` · 부족: ${esc(p.why)}` : ''}</div></div>`).join('')}</div>
+        <div class="sub">${esc(p.plan)}${p.why ? ` · 부족: ${esc(p.why)}` : ''}</div>
+        <details class="how"><summary>어떻게 하나요?</summary>${howBlock(p.ex)}</details></div>`).join('')}</div>
       <div class="row"><button class="btn primary" id="recAdd">기록에 넣기</button><button class="btn" id="recAgain">다른 조합</button></div>`
     : '<div class="card empty">이번 주 주요 근육 권장량을 모두 채웠거나, 쉬어야 할 근육만 남았어요.<br>오늘은 쉬거나 유산소를 해도 좋아요.</div>'}`, p => {
     const add = $('#recAdd', p); if (add) add.onclick = () => {
@@ -1078,23 +1080,31 @@ function renderEx(){
   $('#newEx').onclick = () => openCustomForm('', () => renderEx());
   list();
 }
-function openExDetail(id){
+// 하는 법 + 영상 검색 링크 (유튜브 검색 결과를 새 창으로)
+const videoUrl = e => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e.name.replace(/\s*\(.*?\)/g, '') + ' 운동 자세');
+const videoLink = e => `<a class="btn sm" href="${videoUrl(e)}" target="_blank" rel="noopener">▶ 영상으로 보기</a>`;
+function howBlock(e){
+  const D = DESC[e.id];
+  return `<div class="exdesc">${D ? `<div class="label">하는 법</div><p>${esc(D.how)}</p><div class="label">요령</div><p>${esc(D.tip)}</p>` : '<p class="sub">이 종목은 설명이 없어요. 영상으로 확인해 보세요.</p>'}<div class="row">${videoLink(e)}</div></div>`;
+}
+function openExDetail(id, opt = {}){
   const e = exById(id), last = store.lastFor(id, '9999');
   const chips = list => list.map(g => `<span class="chip">${esc(groupName(g))}<span class="sub">${esc(regionName(GROUPS[g].r))}</span></span>`).join('');
   openModal(`<div class="mtop"><h2>${esc(e.name)}</h2><button class="btn sm ghost" data-close>닫기</button></div>
     <div class="sub">${esc(TYPES[e.type])} · ${esc(equipText(e))}${owned(e) ? '' : ' · 지금 장비로는 어려워요'}</div>
+    ${opt.inLog ? howBlock(e) : ''}
     ${e.type === 'c' ? '<p class="sub">유산소 종목은 시간과 거리만 기록하고 근육 분석에는 넣지 않아요.</p>' : `
     <div class="exfig" id="xFig">${modelState === 'ready' ? '' : '<span class="sub">근육 그림을 불러오는 중…</span>'}</div>
     <div class="legend"><span><i class="dot" style="background:${HL.p}"></i>주동근</span><span><i class="dot" style="background:${HL.s}"></i>보조근</span></div>
     <div class="label">주동근 (1세트로 계산)</div><div class="musclepick">${chips(e.primary)}</div>
     ${e.secondary.length ? `<div class="label">보조근 (0.5세트로 계산)</div><div class="musclepick">${chips(e.secondary)}</div>` : ''}`}
-    ${DESC[id] ? `<div class="exdesc"><div class="label">하는 법</div><p>${esc(DESC[id].how)}</p><div class="label">요령</div><p>${esc(DESC[id].tip)}</p></div>` : ''}
+    ${opt.inLog ? "" : howBlock(e)}
     ${(() => { const L = ladderOf(id); return L ? `<div class="label">맨몸 운동 단계 (${L.pos + 1}/${L.len})</div><div class="ladder">${L.steps.map(([x, up], i) => `<span class="chip"${i === L.pos ? ' aria-pressed="true"' : ''}>${esc(exById(x).name)} <span class="sub">${up}회</span></span>`).join('<span class="sub">→</span>')}</div><p class="sub">모든 세트를 적힌 횟수만큼 하면 다음 단계를 제안해요.</p>` : ''; })()}
     ${last ? `<div class="label">최근 기록</div><div class="prev" style="font-size:13px">${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(e, s))).join(' · ')}</div>` : ''}
-    <div class="row"><button class="btn primary" id="xAdd">오늘 기록에 추가</button>${last ? '<button class="btn" id="xGrow">성장 그래프</button>' : ''}${e.custom ? '<button class="btn danger" id="xDel">이 종목 삭제</button>' : ''}</div>`, p => {
+    <div class="row">${opt.inLog ? '' : '<button class="btn primary" id="xAdd">오늘 기록에 추가</button>'}${last ? '<button class="btn" id="xGrow">성장 그래프</button>' : ''}${e.custom ? '<button class="btn danger" id="xDel">이 종목 삭제</button>' : ''}</div>`, p => {
     drawExFig(e, $('#xFig', p));
     const gb = $('#xGrow', p); if (gb) gb.onclick = () => { ui.growEx = id; ui.growMetric = null; closeModal(); go('grow'); };
-    $('#xAdd', p).onclick = () => { ui.logDate = today(); addEntry(id); closeModal(); go('log'); toast(`오늘 기록에 ${e.name} 추가`); };
+    const xa = $('#xAdd', p); if (xa) xa.onclick = () => { ui.logDate = today(); addEntry(id); closeModal(); go('log'); toast(`오늘 기록에 ${e.name} 추가`); };
     const del = $('#xDel', p); if (del) del.onclick = () => confirmBox('종목 삭제', `${esc(e.name)}을(를) 목록에서 지울까요? 이미 한 기록은 남지만 근육 분석에서는 빠져요.`, '지우기', () => {
       store.state.custom = store.state.custom.filter(c => c.id !== id); store.save(); rebuildEx(); renderEx();
     });
