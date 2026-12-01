@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>머슬</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0c1013">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="머슬">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<div id="app">
+  <main id="view" class="gut"></main>
+  <nav id="tabs" aria-label="메뉴">
+    <button data-tab="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.6"/><path d="M8 9.5h8l-1 6h-1.5l-.7 6h-2.6l-.7-6H8z"/></svg>근육 지도</button>
+    <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M3 10h3v4H3zM18 10h3v4h-3zM6 8h3v8H6zM15 8h3v8h-3zM9 11h6v2H9z"/></svg>기록</button>
+    <button data-tab="cal"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" fill="none" stroke-width="2"/></svg>달력</button>
+    <button data-tab="grow"><svg viewBox="0 0 24 24"><path d="M3 19h18M5 15l5-5 4 3 6-7" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>성장</button>
+    <button data-tab="ex"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>종목</button>
+    <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M5 19l2.8-2.8M16.2 7.8 19 5" fill="none" stroke-width="2" stroke-linecap="round"/></svg>설정</button>
+  </nav>
+</div>
+
+<section id="viewer" class="viewer" hidden aria-label="근육 상세 보기">
+  <header class="vhead gut">
+    <button class="icon" id="vClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div><h2 id="vTitle">근육 상세</h2><div class="sub" id="vPeriod"></div></div>
+  </header>
+  <div class="vstage" id="vStage">
+    <canvas id="vCanvas" aria-label="3D 근육 모형. 드래그해서 돌리고 두 손가락으로 확대해요."></canvas>
+    <div class="vtools">
+      <div class="seg" role="group" aria-label="방향"><button data-vside="front" aria-pressed="true">앞</button><button data-vside="back" aria-pressed="false">뒤</button></div>
+      <div class="seg" role="group" aria-label="좌우"><button data-vhalf="0" aria-pressed="true">양쪽</button><button data-vhalf="1" aria-pressed="false">한쪽</button></div>
+    </div>
+    <p class="credit">근육 모형: <a href="https://github.com/kalibismail/gymmetry-muscle-model" target="_blank" rel="noopener">Gymmetry muscle model</a> (Z-Anatomy · BodyParts3D) · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
+  </div>
+  <nav class="rail gut" id="vRail" aria-label="부위"></nav>
+  <div class="vsheet gut" id="vSheet" aria-live="polite"></div>
+</section>
+
+<div id="modal" class="modal" hidden>
+  <div class="mback" data-close></div>
+  <div class="mpanel gut" role="dialog" aria-modal="true" id="mpanel"></div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script type="module" src="js/main.js"></script>
+<script>
+  // GitHub Pages 주소에서만: 인터넷이 없어도 열리게
+  if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
