@@ -7,6 +7,8 @@ import * as store from './store.js';
 import * as A from './analysis.js';
 import * as body from './body.js';
 import * as sync from './sync.js';
+import * as rest from './rest.js';
+import * as prep from './prep.js';
 import {dayKey, parseKey, today, addDays, sameDay, fmtFull, fmtMD, WD, weekStart} from './dates.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -96,6 +98,58 @@ function render(){
 
 /* ================= 홈: 근육 지도 ================= */
 const PERIOD_TITLE = {day:'근육 지도', week:'이번 주 근육 지도', month:'이번 달 근육 지도'};
+/* ================= 지난주 정리 (새 주 첫 화면) ================= */
+function bestSet(ex, sets){
+  let b = null;
+  sets.filter(x => A.validSet(ex, x)).forEach(x => {
+    const w = +x.w || 0, r = +x.r || 0, t = +x.t || 0;
+    if (!b || w > b.w || (w === b.w && (r > b.r || t > b.t))) b = {w, r, t};
+  });
+  return b;
+}
+function weekSummary(){
+  const S = store.state.settings, wk = weekStart(today()), wkKey = dayKey(wk);
+  if (S.weekSum === wkKey) return '';
+  const ps = addDays(wk, -7), pe = addDays(wk, -1), psk = dayKey(ps), pek = dayKey(pe);
+  const R = A.compute(store.state, exById, ps, pe);
+  if (!R.days) return '';
+  const before = [2, 3, 4, 5].map(i => { const st = addDays(wk, -7 * i); return A.compute(store.state, exById, st, addDays(st, 6)).total; }).filter(x => x);
+  const avg = before.length ? before.reduce((a, b) => a + b, 0) / before.length : 0;
+  const f = deloadOn(psk) ? .5 : 1;
+  const core = Object.keys(GROUPS).filter(g => GROUPS[g].core);
+  const met = core.filter(g => (R.sets[g] || 0) >= A.groupRange(S, g, 1)[0] * f).length;
+  const lackR = MAIN_REGIONS.map(r => ({r, v:A.regionSets(R.sets, r.id), mn:A.regionRange(S, r.id, 1)[0] * f}))
+    .filter(x => x.v < x.mn).sort((a, b) => a.v / a.mn - b.v / b.mn).slice(0, 3);
+  // 지난주에 기록이 오른 종목, 통증 표시
+  const ups = [], pains = [], seen = new Set();
+  Object.keys(store.state.workouts).filter(k => k >= psk && k <= pek).sort().forEach(k => store.state.workouts[k].entries.forEach(en => {
+    const ex = exById(en.ex); if (!ex || ex.type === 'c') return;
+    if (en.pain && en.pain.length) pains.push(`${en.pain.join('·')} (${ex.name})`);
+    if (seen.has(ex.id)) return; seen.add(ex.id);
+    const week = Object.keys(store.state.workouts).filter(d => d >= psk && d <= pek).flatMap(d => store.state.workouts[d].entries.filter(e => e.ex === ex.id).flatMap(e => e.sets));
+    const cur = bestSet(ex, week), last = store.lastFor(ex.id, psk), prev = last && bestSet(ex, last.sets);
+    if (!cur || !prev) return;
+    if (cur.w > prev.w) ups.push(`${ex.name} ${prev.w}→${cur.w}kg`);
+    else if (cur.w === prev.w && ex.type === 't' && cur.t > prev.t) ups.push(`${ex.name} ${prev.t}→${cur.t}초`);
+    else if (cur.w === prev.w && cur.r > prev.r) ups.push(`${ex.name} ${prev.r}→${cur.r}회`);
+  }));
+  const trend = avg ? (R.total >= avg * 1.1 ? ` <span class="sub">(최근 평균 ${Math.round(avg)}세트보다 많아요)</span>` : R.total <= avg * .9 ? ` <span class="sub">(최근 평균 ${Math.round(avg)}세트보다 적어요)</span>` : ` <span class="sub">(최근 평균과 비슷해요)</span>`) : '';
+  const tip = pains.length ? `통증 표시가 있던 종목은 이번 주에 무게를 올리지 말고 자세부터 확인해요. 같은 곳이 또 아프면 앱이 무게를 낮추자고 할게요.`
+    : lackR.length ? `이번 주는 ${lackR.map(x => x.r.name).slice(0, 2).join('·')} 위주로 채워 보세요. "오늘 추천 운동"이 알아서 골라줘요.`
+    : '모든 부위를 고르게 했어요. 이번 주도 이대로 가요!';
+  return `<section class="card stack weeksum"><div class="row between"><h2>지난주 정리</h2><span class="sub">${esc(fmtMD(ps))} – ${esc(fmtMD(pe))}</span></div>
+    <div class="lack">
+      <div class="item"><span>운동한 날</span><span class="num">${R.days}일</span></div>
+      <div class="item"><span>근력 운동 ${R.total}세트${trend}</span><span class="num"></span></div>
+      <div class="item"><span>권장량 채운 근육</span><span class="num">${met} / ${core.length}</span></div>
+      ${lackR.length ? `<div class="item"><span>부족했던 부위</span><span>${esc(lackR.map(x => x.r.name).join(', '))}</span></div>` : ''}
+      ${R.cardioMin ? `<div class="item"><span>유산소</span><span class="num">${R.cardioMin}분</span></div>` : ''}
+    </div>
+    ${ups.length ? `<div><div class="label">기록이 오른 종목</div><div class="sub" style="line-height:1.7">${ups.slice(0, 5).map(esc).join('<br>')}${ups.length > 5 ? `<br>외 ${ups.length - 5}개` : ''}</div></div>` : ''}
+    ${pains.length ? `<div><div class="label">통증 표시</div><div class="sub" style="line-height:1.7">${pains.slice(0, 4).map(esc).join('<br>')}</div></div>` : ''}
+    <p style="margin:0;font-size:14px;line-height:1.6">${esc(tip)}</p>
+    <div class="row"><button class="btn sm" id="wsOk">확인했어요</button></div></section>`;
+}
 function renderHome(){
   stats = analyze();
   const isNow = ui.period === 'day' ? sameDay(ui.anchor, today()) : ui.period === 'week' ? sameDay(weekStart(ui.anchor), weekStart(today())) : ui.anchor.getMonth() === today().getMonth() && ui.anchor.getFullYear() === today().getFullYear();
@@ -126,7 +180,7 @@ function renderHome(){
     </div>
     <div class="chips" aria-label="부위 상세 보기">${MAIN_REGIONS.map(r => `<button class="chip" data-region="${r.id}">${dot(stats.rst(r.id))}${r.name}</button>`).join('')}</div>
     <div class="statline"><span>운동한 날 <b>${stats.days}</b>일</span><span>근력 운동 <b>${stats.total}</b>세트</span>${stats.cardioMin ? `<span>유산소 <b>${stats.cardioMin}</b>분${stats.cardioKm ? ` · <b>${A.fmtSets(stats.cardioKm)}</b>km` : ''}</span>` : ''}</div>
-    ${hasAny ? deloadCard() : ''}
+    ${hasAny ? weekSummary() + deloadCard() : ''}
     ${!hasAny ? `<div class="card empty">아직 기록이 없어요. 운동을 기록하면 쓴 근육이 색으로 칠해져요.<br><br>
         <button class="btn primary" id="startLog">첫 운동 기록하기</button><br><br><button class="btn sm ghost" id="seed">예시 기록으로 둘러보기</button></div>`
       : ui.period === 'day' ? `
@@ -141,6 +195,7 @@ function renderHome(){
     <div class="row two"><button class="btn primary" id="goLog">운동 기록하기</button><button class="btn" id="goRec">오늘 추천 운동</button></div>`;
 
   $$('[data-period]').forEach(b => b.onclick = () => { ui.period = b.dataset.period; renderHome(); });
+  { const w = $('#wsOk'); if (w) w.onclick = () => { store.state.settings.weekSum = dayKey(weekStart(today())); store.save(); renderHome(); }; }
   { const wk = dayKey(weekStart(today())), S = store.state.settings;
     const on = $('#dlOn'); if (on) on.onclick = () => { S.deload = [...(S.deload || []), wk]; store.save(); renderHome(); toast('이번 주는 쉬어가는 주예요'); };
     const off = $('#dlOff'); if (off) off.onclick = () => { S.deload = (S.deload || []).filter(x => x !== wk); store.save(); renderHome(); toast('쉬어가는 주를 취소했어요'); };
@@ -280,6 +335,42 @@ function addEntry(exId){
   d.entries.push({ex:exId, sets:defaultSets(ex, k)});
   store.save();
 }
+// 이 종목의 최근 60일 최고 무게 (워밍업 제외, 오늘 전까지)
+function topWeight(exId, k){
+  const from = dayKey(addDays(parseKey(k), -60)); let top = 0;
+  Object.keys(store.state.workouts).forEach(d => { if (d < from || d >= k) return;
+    store.state.workouts[d].entries.forEach(e => { if (e.ex === exId) e.sets.forEach(x => { if (!x.wu && +x.w > top) top = +x.w; }); }); });
+  return top;
+}
+function restOf(ex, s, k){
+  const S = store.state.settings;
+  return rest.restFor(ex, s, {GROUPS, prog:S.prog || 'slow', top:topWeight(ex.id, k), adj:(S.rest || {})[ex.id] || 0});
+}
+rest.setAdjHandler((exId, d) => {
+  const S = store.state.settings; S.rest = {...(S.rest || {})};
+  S.rest[exId] = Math.max(-120, Math.min(120, (S.rest[exId] || 0) + d)); if (!S.rest[exId]) delete S.rest[exId];
+  store.save();
+});
+// 운동 전 관절 준비운동 카드 (오늘 기록에만)
+function recentPain(k, days = 14){
+  const from = dayKey(addDays(parseKey(k), -days)), out = {};
+  Object.keys(store.state.workouts).forEach(d => { if (d < from || d > k) return;
+    store.state.workouts[d].entries.forEach(e => (e.pain || []).forEach(j => out[j] = (out[j] || 0) + 1)); });
+  return out;
+}
+function prepCard(k, d){
+  if (d.prep === 'skip' || d.sample) return '';
+  if (d.prep === 1) return '<div class="prepdone sub">✓ 준비운동 했어요</div>';
+  if (d.entries.some(e => e.sets.some(x => x.done))) return '';
+  const exs = d.entries.map(e => exById(e.ex)).filter(e => e && e.type !== 'c'); if (!exs.length) return '';
+  const P = prep.pickPrep(exs, GROUPS, recentPain(k), parseKey(k).getDate());
+  if (!P.drills.length) return '';
+  return `<section class="card stack prep"><div class="row between"><h2>준비운동 <span class="sub">약 ${P.drills.length + 1}분</span></h2></div>
+    <p class="sub">오늘 쓸 관절: ${esc(P.joints.join(', '))}. 근육보다 힘줄·관절이 늦게 데워져서, 무게를 들기 전에 가볍게 풀어 주세요.${P.painJoints.length ? `<br><b style="color:var(--fg);font-weight:500">최근 ${esc(P.painJoints.join(', '))} 통증 표시가 있어서 하나 더 넣었어요.</b>` : ''}</p>
+    <div class="stack" style="gap:6px">${P.drills.map(x => { const e = {id:x.img || x.id, name:x.name};
+      return `<details class="how prepitem"><summary><b>${esc(x.name)}</b> <span class="sub">${esc(x.dose)} · ${esc(x.j)}</span></summary><div class="exdesc">${exAnim(e)}<p>${esc(x.how)}</p></div></details>`; }).join('')}</div>
+    <div class="row"><button class="btn sm primary" id="prepDone">다 했어요</button><button class="btn sm ghost" id="prepSkip">오늘은 건너뛰기</button></div></section>`;
+}
 function setText(ex, s){ const t = setText0(ex, s); return s && s.wu ? `W ${t}` : t; }
 function setText0(ex, s){
   if (ex.type === 'wr') return `${s.w || 0}kg×${s.r || 0}`;
@@ -287,18 +378,21 @@ function setText0(ex, s){
   if (ex.type === 't') return `${s.t || 0}초`;
   return `${s.t || 0}분${s.d ? ` ${s.d}km` : ''}`;
 }
-function setRow(ex, s, ei, si, no = si + 1){
+function setRow(ex, s, ei, si, no = si + 1, ck = false){
   const inp = (f, ph, mode = 'decimal') => `<input inputmode="${mode}" data-e="${ei}" data-s="${si}" data-f="${f}" value="${s[f] ?? ''}" placeholder="${ph}" aria-label="${si + 1}세트 ${ph}">`;
-  const x = `<button class="x" data-del="${ei}:${si}" aria-label="${si + 1}세트 지우기">×</button>`;
+  ck = ck && ex.type !== 'c';
+  const x = (ck ? `<button class="ok" data-ok="${ei}:${si}" aria-pressed="${!!s.done}" aria-label="${si + 1}세트 ${s.done ? '끝냄 취소' : '끝냄, 쉬는 시간 시작'}">✓</button>` : '') + `<button class="x" data-del="${ei}:${si}" aria-label="${si + 1}세트 지우기">×</button>`;
+  const cls = ck ? ' ck' : '';
   const n = ex.type === 'c' ? `<span class="n">${si + 1}</span>`
     : `<button class="n${s.wu ? ' wu' : ''}" data-wu="${ei}:${si}" aria-label="${si + 1}세트 워밍업 ${s.wu ? '해제' : '표시'}" title="눌러서 워밍업 세트로 표시">${s.wu ? 'W' : no}</button>`;
-  if (ex.type === 'wr') return `<div class="set">${n}${inp('w', '무게')}<span class="u">kg ×</span>${inp('r', '횟수', 'numeric')}<span class="u">회</span>${x}</div>`;
-  if (ex.type === 'r') return `<div class="set">${n}${inp('r', '횟수', 'numeric')}<span class="u">회 +</span>${inp('w', '추가 무게')}<span class="u">kg</span>${x}</div>`;
-  if (ex.type === 't') return `<div class="set one">${n}${inp('t', '시간', 'numeric')}<span class="u">초</span>${x}</div>`;
+  if (ex.type === 'wr') return `<div class="set${cls}">${n}${inp('w', '무게')}<span class="u">kg ×</span>${inp('r', '횟수', 'numeric')}<span class="u">회</span>${x}</div>`;
+  if (ex.type === 'r') return `<div class="set${cls}">${n}${inp('r', '횟수', 'numeric')}<span class="u">회 +</span>${inp('w', '추가 무게')}<span class="u">kg</span>${x}</div>`;
+  if (ex.type === 't') return `<div class="set one${cls}">${n}${inp('t', '시간', 'numeric')}<span class="u">초</span>${x}</div>`;
   return `<div class="set">${n}${inp('t', '시간', 'numeric')}<span class="u">분</span>${inp('d', '거리')}<span class="u">km</span>${x}</div>`;
 }
 function renderLog(){
   const k = dayKey(ui.logDate), d = store.day(k), isToday = sameDay(ui.logDate, today());
+  const ckOn = isToday && store.state.settings.restAuto !== false;
   $('#view').innerHTML = `
     <div class="datebar">
       <button class="icon" id="dPrev" aria-label="전날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke-width="2.4" stroke-linecap="round"/></svg></button>
@@ -312,6 +406,7 @@ function renderLog(){
       ${d.routine && store.routineById(d.routine.id) ? `<span class="sub">루틴: ${esc(store.routineById(d.routine.id).name)}</span>` : ''}
     </div>
     ${d.sample ? '<p class="sub">예시 기록이에요. 고치면 내 기록이 돼요.</p>' : ''}
+    ${isToday ? prepCard(k, d) : ''}
     ${d.entries.length ? d.entries.map((en, ei) => {
       const ex = exById(en.ex);
       if (!ex) return `<article class="card entry"><header><h3>알 수 없는 종목 (${esc(en.ex)})</h3><button class="btn sm danger" data-rm="${ei}">삭제</button></header></article>`;
@@ -321,7 +416,7 @@ function renderLog(){
           <div class="eact"><button class="icon sm" data-mv="${ei}:-1" aria-label="${esc(ex.name)} 위로" ${ei ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="icon sm" data-mv="${ei}:1" aria-label="${esc(ex.name)} 아래로" ${ei < d.entries.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="btn sm ghost" data-rm="${ei}" aria-label="${esc(ex.name)} 삭제">삭제</button></div></header>
         ${last ? `<div class="prev">지난 기록 ${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(ex, s))).join(' · ')}</div>` : ''}
         ${suggestBox(ex, last, k, ei, en.sets.filter(s => !s.wu).length, en, d.entries.slice(0, ei))}
-        <div class="sets">${(() => { let c = 0; return en.sets.map((s, si) => setRow(ex, s, ei, si, s.wu ? 0 : ++c)).join(''); })()}</div>
+        <div class="sets">${(() => { let c = 0; return en.sets.map((s, si) => setRow(ex, s, ei, si, s.wu ? 0 : ++c, ckOn)).join(''); })()}</div>
         <div class="row"><button class="btn sm" data-addset="${ei}">+ 세트 추가</button>${ex.type === 'c' ? '' : `<button class="btn sm ${en.pain && en.pain.length ? 'painon' : 'ghost'}" data-pain="${ei}">${en.pain && en.pain.length ? `통증: ${esc(en.pain.join(', '))}` : '통증 표시'}</button>`}</div>
       </article>`;
     }).join('') : `<div class="card empty">${isToday ? '오늘' : '이 날'} 기록이 없어요.<br>아래 버튼으로 종목을 추가하세요.</div>`}
@@ -367,7 +462,35 @@ function renderLog(){
     if (j < 0 || j >= es.length) return;
     [es[ei], es[j]] = [es[j], es[ei]]; store.save(); renderLog();
   });
+  $$('[data-e]').forEach(inp => {
+    inp.addEventListener('focus', () => { inp.dataset.was = inp.value; });
+    inp.addEventListener('change', () => {
+      const en = store.day(k).entries[+inp.dataset.e], ex = en && exById(en.ex), f = inp.dataset.f;
+      if (!ex || !isToday || store.state.settings.restAuto === false || ex.type === 'c') return;
+      if (f !== (ex.type === 't' ? 't' : 'r') || (inp.dataset.was || '') !== '' || !(+inp.value > 0)) return;
+      inp.dataset.was = inp.value;
+      const st = en.sets[+inp.dataset.s]; st.done = true; store.save();
+      const ok = $(`[data-ok="${inp.dataset.e}:${inp.dataset.s}"]`); if (ok) ok.setAttribute('aria-pressed', 'true');
+      startRest(ex, st);
+    });
+  });
+  const startRest = (ex, st) => {
+    const res = rest.trigger({sec:restOf(ex, st, k).sec, name:esc(ex.name), exId:ex.id});
+    if (res === 'backfill-start') toast('세트를 빠르게 적고 있어서 쉬는 시간 타이머는 꺼둘게요');
+  };
+  { const pd = $('#prepDone'), ps = $('#prepSkip');
+    if (pd) pd.onclick = () => { store.day(k).prep = 1; store.save(); renderLog(); toast('준비운동 완료! 이제 첫 세트를 시작해요'); };
+    if (ps) ps.onclick = () => { store.day(k).prep = 'skip'; store.save(); renderLog(); }; }
+  $$('[data-ok]').forEach(b => b.onclick = () => {
+    rest.unlockAudio();
+    const [ei, si] = b.dataset.ok.split(':').map(Number), en = store.day(k).entries[ei], ex = en && exById(en.ex), st = en && en.sets[si];
+    if (!st) return;
+    st.done = !st.done; if (!st.done) delete st.done; store.save();
+    b.setAttribute('aria-pressed', String(!!st.done));
+    if (st.done) startRest(ex, st);
+  });
   $$('[data-e]').forEach(inp => inp.addEventListener('input', () => {
+    rest.unlockAudio();
     const en = store.day(k).entries[+inp.dataset.e]; if (!en) return;
     const s = en.sets[+inp.dataset.s], v = inp.value.replace(',', '.').trim();
     if (v === '' || isNaN(+v)) delete s[inp.dataset.f]; else s[inp.dataset.f] = +v;
@@ -376,7 +499,7 @@ function renderLog(){
   }));
   $$('[data-addset]').forEach(b => b.onclick = () => {
     const en = store.day(k).entries[+b.dataset.addset];
-    const c = {...(en.sets[en.sets.length - 1] || {})}; delete c.wu; en.sets.push(c); store.save(); renderLog();
+    const c = {...(en.sets[en.sets.length - 1] || {})}; delete c.wu; delete c.done; en.sets.push(c); store.save(); renderLog();
     const rows = $$(`[data-e="${b.dataset.addset}"]`); if (rows.length) rows[rows.length - 1].focus();
   });
   $$('[data-del]').forEach(b => b.onclick = () => {
@@ -716,7 +839,7 @@ function drawDiff(k){
     <p class="sub">운동을 마친 뒤에 골라도 돼요. 반영하면 다음에 이 루틴을 불러올 때 오늘 내용으로 채워져요.</p>
     <div class="row"><button class="btn primary sm" id="rApply">루틴에 반영</button><button class="btn ghost sm" id="rKeep">이번만 바꾼 거예요</button></div></section>`;
   $('#rApply').onclick = () => {
-    df.r.items = df.d.entries.map(e => ({ex:e.ex, sets:store.clone(e.sets)})); delete df.r.sample;
+    df.r.items = df.d.entries.map(e => ({ex:e.ex, sets:store.clone(e.sets).map(({done, ...x}) => x)})); delete df.r.sample;
     df.d.routine.ack = true; store.save(); toast(`‘${df.r.name}’ 루틴을 고쳤어요`); renderLog();
   };
   $('#rKeep').onclick = () => { df.d.routine.ack = true; store.save(); box.innerHTML = ''; };
@@ -739,7 +862,7 @@ function loadRoutine(id){
   const r = store.routineById(id), k = dayKey(ui.logDate), d = store.day(k, true);
   delete d.sample;
   let n = 0;
-  r.items.forEach(i => { if (exById(i.ex) && !d.entries.some(e => e.ex === i.ex)){ d.entries.push({ex:i.ex, sets:store.clone(i.sets.length ? i.sets : [{}])}); n++; } });
+  r.items.forEach(i => { if (exById(i.ex) && !d.entries.some(e => e.ex === i.ex)){ d.entries.push({ex:i.ex, sets:store.clone(i.sets.length ? i.sets : [{}]).map(({done, ...x}) => x)}); n++; } });
   if (!d.routine) d.routine = {id};
   store.cleanDay(k); store.save(); closeModal(); go('log');
   toast(n ? `‘${r.name}’ ${n}종목을 불러왔어요` : '이미 모두 들어 있어요');
@@ -753,7 +876,7 @@ function saveDayAsRoutine(k){
     $('#rsGo', p).onclick = () => {
       const name = $('#rsName', p).value.trim() || `루틴 ${store.state.routines.length + 1}`;
       const id = 'r_' + Date.now().toString(36);
-      store.state.routines.push({id, name, items:d.entries.map(e => ({ex:e.ex, sets:store.clone(e.sets)}))});
+      store.state.routines.push({id, name, items:d.entries.map(e => ({ex:e.ex, sets:store.clone(e.sets).map(({done, ...x}) => x)}))});
       d.routine = {id, ack:true}; store.save(); closeModal(); toast(`‘${name}’ 루틴을 저장했어요`); renderLog();
     };
   });
@@ -1176,6 +1299,13 @@ function renderSet(){
          ['fast', '빠르게', '목표 횟수를 1번 채우면 바로 올려요. 운동을 막 시작해 금방 느는 시기에 맞아요.']].map(([k, n, d]) => `<label class="check"><input type="radio" name="prog" value="${k}" ${(s.prog || 'slow') === k ? 'checked' : ''}><span><b style="font-weight:500">${n}</b><br><span class="sub">${d}</span></span></label>`).join('')}
       <p class="sub">내 무게를 아직 모를 때: 모든 세트를 목표보다 3회 더 할 수 있으면 무게가 가볍다는 뜻이라, 속도 설정과 상관없이 다음번에 바로 올려요. 무거워질수록 위 규칙대로 천천히 올라가요.</p>
     </section>
+    <section class="card stack"><h2>쉬는 시간 타이머</h2>
+      <label class="check"><input type="checkbox" id="sRest" ${s.restAuto === false ? '' : 'checked'}><span>오늘 기록에서 세트의 횟수(시간)를 적으면 자동으로 시작</span></label>
+      <p class="sub" style="line-height:1.6">기본 쉬는 시간: 여러 관절을 쓰는 큰 운동(스쿼트·벤치·로우·풀업 등) 2분 · 한 관절 작은 운동(컬·레이즈 등) 1분 15초 · 코어·버티기 45초 · 워밍업 세트 45초.<br>
+      여기에 횟수 6회 이하 +30초, 7~9회 +15초, 15회 이상 −15초, 최근 최고 무게 근처 +15초, “여유있게” 모드 +15초를 더해요.<br>
+      타이머의 −15 / +15를 누르면 그 종목은 다음부터 그만큼 바꿔서 기억해요. 세트를 연달아 빠르게 적으면(운동 후에 몰아서 적을 때) 타이머는 켜지지 않아요.</p>
+      ${Object.keys(s.rest || {}).length ? `<div class="sub">직접 바꾼 종목: ${Object.entries(s.rest).map(([id, v]) => `${esc((exById(id) || {name:id}).name)} ${v > 0 ? '+' : ''}${v}초`).join(', ')}</div><button class="btn sm ghost" id="sRestReset">바꾼 시간 모두 되돌리기</button>` : ''}
+    </section>
     <section class="card stack"><h2>쉬어가는 주</h2><p class="sub">6주 연속 꾸준히 운동하면 홈 화면에서 알려줘요. 그 주는 무게와 횟수는 그대로, 세트만 절반으로 제안해요. 언제든 직접 시작할 수도 있어요.</p>
       <button class="btn sm" id="sDeload">${deloadOn(dayKey(today())) ? '이번 주 쉬어가기 취소' : '이번 주를 쉬어가는 주로 하기'}</button></section>
     <section class="card stack"><h2>가진 장비</h2><p class="sub">추천 종목과 "내 장비만" 거르기에 써요. 맨몸 운동은 항상 포함돼요.</p>
@@ -1204,6 +1334,8 @@ function renderSet(){
   $('#sRout').onclick = openRoutines;
   $('#sDeload').onclick = () => { const wk = dayKey(weekStart(today())), on = deloadOn(wk);
     s.deload = on ? (s.deload || []).filter(x => x !== wk) : [...(s.deload || []), wk]; store.save(); renderSet(); toast(on ? '쉬어가는 주를 취소했어요' : '이번 주는 쉬어가는 주예요'); };
+  $('#sRest').onchange = e => { s.restAuto = e.target.checked; store.save(); toast(e.target.checked ? '쉬는 시간 타이머를 켰어요' : '쉬는 시간 타이머를 껐어요'); };
+  { const rr = $('#sRestReset'); if (rr) rr.onclick = () => { delete s.rest; store.save(); renderSet(); toast('쉬는 시간을 기본값으로 되돌렸어요'); }; }
   $$('input[name=prog]').forEach(r => r.onchange = () => { s.prog = r.value; store.save(); toast({slow:'무게를 여유있게 올려요', safe:'무게를 보통 속도로 올려요', fast:'무게를 빠르게 올려요'}[r.value]); });
   $$('[data-tdel]').forEach(b => b.onclick = () => { delete s.targets[b.dataset.tdel]; store.save(); renderSet(); });
   $('#bExp').onclick = () => {

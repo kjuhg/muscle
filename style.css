@@ -247,3 +247,32 @@ a.btn{text-decoration:none;color:var(--fg);display:inline-flex;align-items:cente
 .exanim .st{position:absolute;left:8px;bottom:6px;background:rgba(12,16,19,.75);color:#fff;font-size:12px;padding:2px 8px;border-radius:8px}
 .exdesc .credit{position:static;text-align:left;padding:0;font-size:11px;color:var(--mute);margin-top:6px}
 @media (prefers-reduced-motion:reduce){.exanim .b,.exanim .s2,.exanim .s1{animation-duration:5s}}
+
+/* 쉬는 시간 타이머 */
+#restbar{position:fixed;left:8px;right:8px;bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom,0px));z-index:70;max-width:704px;margin:0 auto;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#restbar .rb-fill{position:absolute;inset:0 auto 0 0;background:rgba(98,201,214,.16);transition:width .25s linear}
+#restbar .rb-row{position:relative;display:flex;align-items:center;gap:6px;padding:8px 10px}
+#restbar .rb-txt{flex:1;display:flex;flex-direction:column;min-width:0}
+#restbar .rb-txt .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+#restbar .rb-txt b.num{font-size:22px;font-variant-numeric:tabular-nums}
+#restbar.done{border-color:var(--accent)}
+#restbar.done .rb-fill{background:rgba(98,201,214,.32)}
+body.resting #view{padding-bottom:calc(var(--tabh) + 100px + env(safe-area-inset-bottom,0px))}
+body.resting #toast{bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom,0px))}
+.set.ck{grid-template-columns:22px 1fr auto 1fr auto 34px 30px}
+.set.one.ck{grid-template-columns:22px 1fr auto 34px 30px}
+.set .ok{width:34px;height:34px;border:1px solid var(--line2);background:none;color:var(--mute);border-radius:8px;font-size:15px;line-height:1;cursor:pointer}
+.set .ok[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.set.ck .x{width:30px}
+
+/* 준비운동 */
+.prep h2 .sub{font-weight:400;font-size:13px}
+.prepitem{background:var(--panel2);border-radius:10px;padding:8px 12px}
+.prepitem summary{color:var(--fg);font-size:14px}
+.prepitem summary::before{color:var(--accent)}
+.prepitem .exdesc{background:none;padding:6px 0 0}
+.prepdone{text-align:center}
+
+/* 지난주 정리 */
+.weeksum{border-color:var(--accent)}
+.weeksum .label{color:var(--mute);font-size:12px;margin-bottom:2px}
