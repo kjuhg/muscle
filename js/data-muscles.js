@@ -123,6 +123,7 @@ export const KO = {
 
 // 운동 목표별 근육당 주간 권장 세트
 export const GOALS = {
+  starter:{name:'가볍게 꾸준히', range:[4, 8], note:'집에서 주 2번 20분 + 틈틈이 보충할 때. 꾸준히 채우면 나중에 올려요'},
   hypertrophy:{name:'근육 키우기', range:[10, 20], note:'근육을 키우는 데 가장 많이 쓰는 기준'},
   strength:{name:'근력 향상', range:[6, 12], note:'무겁게, 적은 세트로 큰 근육 위주'},
   balance:{name:'체형 밸런스', range:[8, 14], note:'앞뒤·좌우 균형을 고르게'},

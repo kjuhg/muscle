@@ -54,8 +54,25 @@ function analyze(period = ui.period, anchor = ui.anchor){
 // 추천 종목 버튼: [+ 이름] [?] — ?는 하는 법 보기
 const recBtn = (e, attr = 'data-addex') => `<span class="recbtn"><button class="btn sm" ${attr}="${e.id}">+ ${esc(e.name)}</button><button class="qmini" data-howex="${e.id}" aria-label="${esc(e.name)} 하는 법 보기">?</button></span>`;
 const bindHow = root => $$('[data-howex]', root).forEach(b => b.onclick = () => openExDetail(b.dataset.howex, {howFirst:true}));
+/* ---------- 운동 장소: 집 / 사무실 ---------- */
+// 사무실: 조용하고 숨차지 않는 맨몸·의자 운동만 (점프·바닥에 눕기·밴드 없음)
+const OFFICE = new Set(['bw_squat', 'split_squat', 'bulgarian_split', 'wall_sit', 'side_leg_raise', 'standing_calf', 'single_calf',
+  'tibialis_raise', 'single_leg_rdl', 'incline_pushup', 'neck_side']);
+const atOffice = () => store.state.settings.place === 'office';
+const avail = e => atOffice() ? OFFICE.has(e.id) : owned(e);
+const placeSeg = () => `<div class="seg" role="group" aria-label="운동 장소">${[['home', '집'], ['office', '사무실']].map(([v, t]) => `<button data-place="${v}" aria-pressed="${(store.state.settings.place || 'home') === v}">${t}</button>`).join('')}</div>`;
+const bindPlace = (root, after) => $$('[data-place]', root).forEach(b => b.onclick = () => { store.state.settings.place = b.dataset.place; store.save(); after(); });
+// 제안의 기준 기록: 사무실에서 덤벨 종목을 맨몸으로 하면, 지난 맨몸 기록을 기준으로
+function sugLast(ex, k){
+  if (!(atOffice() && ex.type === 'wr')) return store.lastFor(ex.id, k);
+  for (const d of Object.keys(store.state.workouts).filter(x => x < k).sort().reverse()){
+    const e = store.state.workouts[d].entries.find(x => x.ex === ex.id && x.sets.some(s => A.validSet(ex, s)));
+    if (e && e.sets.filter(s => A.validSet(ex, s)).every(s => !(+s.w))) return {key:d, sets:e.sets, pain:e.pain || []};
+  }
+  return null;
+}
 function recommend(group, n = 2){
-  return allEx().filter(e => e.type !== 'c' && e.primary.includes(group) && owned(e)).slice(0, n);
+  return allEx().filter(e => e.type !== 'c' && e.primary.includes(group) && avail(e)).slice(0, n);
 }
 
 function balanceCard(){
@@ -195,9 +212,10 @@ function renderHome(){
         ${lacking.length ? `<div class="lack">${lacking.map(g => `<div class="item">
           <span>${dot(stats.st(g))} <b style="font-weight:500">${esc(groupName(g))}</b> <span class="sub">${esc(regionName(GROUPS[g].r))}</span></span>
           <span class="num">${A.fmtSets(stats.sets[g] || 0)} / ${stats.gr(g)[0]}</span>
-          <div class="recs">${recommend(g).map(e => recBtn(e)).join('') || '<span class="sub">가진 장비로 할 수 있는 종목이 없어요</span>'}</div></div>`).join('')}</div>`
+          <div class="recs">${recommend(g).map(e => recBtn(e)).join('') || `<span class="sub">${atOffice() ? '사무실에서 할 만한 종목이 없어요. 집에서 채워요' : '가진 장비로 할 수 있는 종목이 없어요'}</span>`}</div></div>`).join('')}</div>`
         : '<p class="sub">주요 근육이 모두 권장량을 채웠어요. 잘하고 있어요!</p>'}</section>
       ${balanceCard()}`}
+    <div class="row between"><span class="sub">운동 장소 · 추천 종목이 바뀌어요</span>${placeSeg()}</div>
     <div class="row two"><button class="btn primary" id="goLog">운동 기록하기</button><button class="btn" id="goRec">오늘 추천 운동</button></div>`;
 
   $$('[data-period]').forEach(b => b.onclick = () => { ui.period = b.dataset.period; renderHome(); });
@@ -214,6 +232,7 @@ function renderHome(){
   const sd = $('#seed'); if (sd) sd.onclick = () => { store.seedSample(); toast('예시 기록을 넣었어요. 설정에서 지울 수 있어요'); renderHome(); };
   $('#goLog').onclick = () => { ui.logDate = ui.period === 'day' ? ui.anchor : today(); go('log'); };
   $('#goRec').onclick = () => { ui.logDate = today(); openRecommend(); };
+  bindPlace($('#view'), renderHome);
   drawMap();
 }
 
@@ -382,7 +401,7 @@ function prepCard(k, d){
 }
 function setText(ex, s){ const t = setText0(ex, s); return s && s.wu ? `W ${t}` : t; }
 function setText0(ex, s){
-  if (ex.type === 'wr') return `${s.w || 0}kg×${s.r || 0}`;
+  if (ex.type === 'wr') return `${+s.w ? `${s.w}kg` : '맨몸'}×${s.r || 0}`;
   if (ex.type === 'r') return s.w ? `+${s.w}kg×${s.r || 0}` : `${s.r || 0}회`;
   if (ex.type === 't') return `${s.t || 0}초`;
   return `${s.t || 0}분${s.d ? ` ${s.d}km` : ''}`;
@@ -419,12 +438,12 @@ function renderLog(){
     ${d.entries.length ? d.entries.map((en, ei) => {
       const ex = exById(en.ex);
       if (!ex) return `<article class="card entry"><header><h3>알 수 없는 종목 (${esc(en.ex)})</h3><button class="btn sm danger" data-rm="${ei}">삭제</button></header></article>`;
-      const last = store.lastFor(ex.id, k);
+      const last = store.lastFor(ex.id, k), sl = sugLast(ex, k);
       return `<article class="card entry">
         <header><div><h3><button class="exname" data-info="${ex.id}" aria-label="${esc(ex.name)} 하는 법 보기">${esc(ex.name)} <span class="q">?</span></button></h3><div class="muscles">${ex.type === 'c' ? '유산소' : `주동근 ${esc(muscleText(ex.primary))}${ex.secondary.length ? ` · 보조 ${esc(muscleText(ex.secondary, 2))}` : ''}`}</div></div>
           <div class="eact"><button class="icon sm" data-mv="${ei}:-1" aria-label="${esc(ex.name)} 위로" ${ei ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="icon sm" data-mv="${ei}:1" aria-label="${esc(ex.name)} 아래로" ${ei < d.entries.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="btn sm ghost" data-rm="${ei}" aria-label="${esc(ex.name)} 삭제">삭제</button></div></header>
         ${last ? `<div class="prev">지난 기록 ${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(ex, s))).join(' · ')}</div>` : ''}
-        ${suggestBox(ex, last, k, ei, en.sets.filter(s => !s.wu).length, en, d.entries.slice(0, ei))}
+        ${suggestBox(ex, sl, k, ei, en.sets.filter(s => !s.wu).length, en, d.entries.slice(0, ei))}
         <div class="sets">${(() => { let c = 0; return en.sets.map((s, si) => setRow(ex, s, ei, si, s.wu ? 0 : ++c, ckOn)).join(''); })()}</div>
         <div class="row"><button class="btn sm" data-addset="${ei}">+ 세트 추가</button>${ex.type === 'c' ? '' : `<button class="btn sm ${en.pain && en.pain.length ? 'painon' : 'ghost'}" data-pain="${ei}">${en.pain && en.pain.length ? `통증: ${esc(en.pain.join(', '))}` : '통증 표시'}</button>`}</div>
       </article>`;
@@ -442,19 +461,19 @@ function renderLog(){
   $('#rRec').onclick = openRecommend;
   $$('[data-sug]').forEach(b => b.onclick = () => {
     const ei = +b.dataset.sug, en = store.day(k).entries[ei], ex = exById(en.ex), wus = en.sets.filter(s => s.wu);
-    const sg = suggestNext(ex, store.lastFor(ex.id, k), en.sets.length - wus.length);
+    const sg = suggestNext(ex, sugLast(ex, k), en.sets.length - wus.length);
     if (!sg) return;
     en.sets = [...wus, ...store.clone(sg.sets)]; delete store.state.workouts[k].sample; store.save(); renderLog(); toast('제안대로 채웠어요');
   });
   $$('[data-swap]').forEach(b => b.onclick = () => {
-    const en = store.day(k).entries[+b.dataset.swap], ex = exById(en.ex), sg = suggestNext(ex, store.lastFor(ex.id, k), en.sets.filter(s => !s.wu).length);
+    const en = store.day(k).entries[+b.dataset.swap], ex = exById(en.ex), sg = suggestNext(ex, sugLast(ex, k), en.sets.filter(s => !s.wu).length);
     if (!sg || !sg.swap) return;
     en.ex = sg.swap; en.sets = store.clone(sg.sets); delete en.pain; delete store.state.workouts[k].sample;
     store.save(); renderLog(); toast(`${exById(sg.swap).name}(으)로 바꿨어요`);
   });
   $$('[data-wuadd]').forEach(b => b.onclick = () => {
     const ei = +b.dataset.wuadd, d0 = store.day(k), en = d0.entries[ei], ex = exById(en.ex);
-    const wu = warmupFor(ex, suggestNext(ex, store.lastFor(ex.id, k), en.sets.filter(s => !s.wu).length), en, d0.entries.slice(0, ei));
+    const wu = warmupFor(ex, suggestNext(ex, sugLast(ex, k), en.sets.filter(s => !s.wu).length), en, d0.entries.slice(0, ei));
     if (!wu) return;
     en.sets.unshift(...store.clone(wu.sets)); delete store.state.workouts[k].sample; store.save(); renderLog(); toast('워밍업 세트를 넣었어요. 근육 계산에는 안 들어가요');
   });
@@ -561,7 +580,7 @@ function openPicker(opt = {}){
 
 /* ================= 제안 · 추천 ================= */
 // 목표별 횟수 범위 (이중 진행법: 범위 위쪽을 모든 세트에서 채우면 무게를 올리고, 아니면 횟수를 늘림)
-const REPS = {hypertrophy:[8, 12], strength:[4, 6], balance:[8, 12], diet:[12, 15]};
+const REPS = {starter:[8, 12], hypertrophy:[8, 12], strength:[4, 6], balance:[8, 12], diet:[12, 15]};
 const repRange = () => REPS[store.state.settings.goal] || REPS.hypertrophy;
 const stepOf = ex => ex.equip.includes('db') || ex.equip.includes('kb') ? 2 : ex.equip.includes('bb') ? 2.5 : 5;
 const MAXW = {db:30};
@@ -599,7 +618,7 @@ function openPain(k, ei){
 }
 // 워밍업: 오늘 이 근육을 처음 쓰는 무게 종목이고 본 무게가 8kg 이상이면 가볍게 1~2세트
 function warmupFor(ex, sg, en, before = []){
-  if (ex.type !== 'wr' || !en || en.sets.some(s => s.wu)) return null;
+  if (ex.type !== 'wr' || !en || atOffice() || en.sets.some(s => s.wu)) return null;
   const w = sg ? Math.max(...sg.sets.map(s => +s.w || 0)) : Math.max(0, ...en.sets.map(s => +s.w || 0));
   if (w < 8) return null;
   if (before.some(b => { const e2 = exById(b.ex); return e2 && e2.type !== 'c' && e2.primary.some(g => ex.primary.includes(g)); })) return null;
@@ -627,13 +646,19 @@ function deloadCard(){
     <p class="sub" style="line-height:1.6">이번 주는 <b>쉬어가는 주</b>로 해 볼까요? 무게와 횟수는 그대로, 세트만 절반으로 줄여요. 힘줄과 관절이 회복할 시간을 주면 다음 주에 더 잘 들어요.</p>
     <div class="row"><button class="btn primary" id="dlOn">이번 주 쉬어가기</button><button class="btn" id="dlSkip">이번 주는 그냥 할게요</button></div></section>`;
 }
-// 맨몸 운동 단계: [종목, 다음 단계로 넘어가는 횟수]
+// 운동 단계: [종목, 다음 단계로 넘어가는 횟수(버티기는 초)]
+// 맨몸이면 모든 세트를 그만큼 하면, 덤벨을 들면 가장 무거운 덤벨로 목표 횟수를 채우면 다음 단계
 const LADDERS = [
   [['knee_pushup', 20], ['incline_pushup', 20], ['pushup', 20], ['decline_pushup', 20], ['archer_pushup', 12]],
   [['pike_pushup', 15], ['handstand_pushup', 10]],
   [['inverted_row', 15], ['negative_pullup', 8], ['band_pullup', 12], ['pullup', 12]],
   [['bench_dips', 20], ['dips_tri', 12]],
-  [['hip_bridge', 25], ['single_leg_bridge', 15]],
+  [['hip_bridge', 25], ['elevated_bridge', 20], ['single_leg_bridge', 15]],
+  [['bw_squat', 25], ['split_squat', 15], ['bulgarian_split', 12]],
+  [['standing_calf', 25], ['single_calf', 15]],
+  [['db_rdl', 12], ['single_leg_rdl', 12]],
+  [['reverse_lunge', 12], ['deficit_reverse_lunge', 12]],
+  [['plank', 60], ['hollow_hold', 40], ['l_sit', 20]],
   [['slider_leg_curl', 15], ['nordic_curl', 8]],
   [['reverse_crunch', 20], ['leg_raise', 20], ['hanging_knee_raise', 15], ['hanging_leg_raise', 12], ['toes_to_bar', 10]],
 ];
@@ -715,7 +740,7 @@ function plateauTip(p){
 function plateauAlts(p){
   if (p.weeks < 6 || p.L) return [];
   const g = p.ex.primary[0];
-  return allEx().filter(e => e.type !== 'c' && e.id !== p.ex.id && owned(e) && e.primary[0] === g && !famOf(e.id).L).slice(0, 2);
+  return allEx().filter(e => e.type !== 'c' && e.id !== p.ex.id && avail(e) && e.primary[0] === g && !famOf(e.id).L).slice(0, 2);
 }
 function plateauCard(){
   const ps = plateaus(); if (!ps.length) return '';
@@ -765,6 +790,7 @@ function suggestNext(ex, last, nOver){
     else s1 = {t:Math.min(...ss.map(x => +x.t || 0))};
     return {sets:Array.from({length:m}, () => ({...s1})), text:sugText(ex, s1, m), why:`쉬어가는 주예요. 무게와 횟수는 지난번 그대로, 세트만 ${ss.length}세트 → ${m}세트로 줄여요`};
   }
+  if (ex.type === 'wr' && !Math.max(...ss.map(x => +x.w || 0))) return repSuggest(ex, ss, n);
   if (ex.type === 'wr'){
     const topW = x => Math.max(...x.map(z => +z.w || 0));
     const minAt = (x, w) => Math.min(...x.filter(z => (+z.w || 0) === w).map(z => +z.r || 0));
@@ -791,6 +817,13 @@ function suggestNext(ex, last, nOver){
     if (streak >= need && w > 0 && nw <= cap)
       return {sets:Array.from({length:n}, () => ({w:nw, r:lo})), text:`${nw}kg × ${lo}회 · ${n}세트`,
         why:`${w}kg로 ${streak > 1 ? `${streak}번 연속 ` : ''}모든 세트 ${target}회를 채웠어요. 무게를 ${step}kg 올리고 ${lo}회부터 다시 쌓아요`, up:true};
+    const L = ladderOf(ex.id);
+    if (nw > cap && minR >= target && L && L.next){
+      const nx = exById(L.next[0]), w0 = Math.max(step, Math.round(Math.floor(w * .5 / step) * step * 10) / 10);
+      const s1 = nx.type === 'wr' ? {w:w0, r:lo} : {r:Math.max(3, Math.round(L.next[1] * .4))};
+      return {sets:Array.from({length:n}, () => ({...s1})), text:`${nx.name} ${sugText(nx, s1, n)}`, swap:nx.id,
+        why:`가장 무거운 덤벨(${cap}kg)로 목표를 채웠어요. 더 무거운 덤벨이 없으니 다음 단계인 ${nx.name}(으)로 넘어가요. 무게는 낮춰서 시작해요`};
+    }
     if (streak >= 1 && nw > cap)
       return {sets:Array.from({length:n}, () => ({w, r:minR + 1})), text:`${w}kg × ${minR + 1}회 · ${n}세트`, why:'덤벨 최대 무게예요. 횟수를 늘리거나 천천히 내려 보세요'};
     if (streak >= 1)
@@ -800,17 +833,25 @@ function suggestNext(ex, last, nOver){
     return {sets:Array.from({length:n}, () => ({w, r})), text:`${w}kg × ${r}회 · ${n}세트`,
       why:big ? `가벼운 무게라 모든 세트 ${target}회를 한 번 채우면 바로 올려요` : `같은 무게로 모든 세트 ${target}회를 ${need > 1 ? '2번 연속 ' : ''}채우면 무게를 올려요.${easyTip}`};
   }
-  if (ex.type === 'r'){
-    const minR = Math.min(...ss.map(x => +x.r || 0)), w = Math.max(...ss.map(x => +x.w || 0));
+  if (ex.type === 'r') return repSuggest(ex, ss, n);
+  return timeSuggest(ex, ss, n);
+}
+function repSuggest(ex, ss, n){
+  const [lo] = repRange();
+  {
+    const minR = Math.min(...ss.map(x => +x.r || 0)), w = ex.type === 'wr' ? 0 : Math.max(...ss.map(x => +x.w || 0));
     const L = ladderOf(ex.id);
     if (L && !w){
       if (minR >= L.up && L.next){
         const nx = exById(L.next[0]), r0 = Math.max(3, Math.round(L.next[1] * .4));
-        return {sets:Array.from({length:n}, () => ({r:r0})), text:`${nx.name} ${r0}회 · ${n}세트`, swap:nx.id,
+        const s0 = nx.type === 't' ? {t:Math.max(10, Math.round(L.next[1] * .4))} : {r:r0};
+        return {sets:Array.from({length:n}, () => ({...s0})), text:`${nx.name} ${s0.t ? `${s0.t}초` : `${r0}회`} · ${n}세트`, swap:nx.id,
           why:`모든 세트 ${L.up}회 이상 했어요. 다음 단계(${L.pos + 2}/${L.len})인 ${nx.name}(으)로 바꿔 보세요. 그대로 하고 싶으면 직접 입력해도 돼요`};
       }
       if (minR >= L.up)
-        return {sets:Array.from({length:n}, () => ({r:lo, w:2})), text:`+2kg × ${lo}회 · ${n}세트`,
+        return ex.type === 'wr' ? {sets:Array.from({length:n}, () => ({w:2, r:lo})), text:`2kg × ${lo}회 · ${n}세트`,
+          why:`마지막 단계까지 왔어요. 집에서는 덤벨(2kg)을 들고 ${lo}회부터, 사무실에서는 내려갈 때 3초로 천천히 해 보세요`}
+        : {sets:Array.from({length:n}, () => ({r:lo, w:2})), text:`+2kg × ${lo}회 · ${n}세트`,
           why:`마지막 단계까지 왔어요. 가방에 덤벨(2kg)을 넣고 ${lo}회부터 해 보세요`};
       const r = Math.min(minR + (minR >= 15 ? 2 : 1), L.up);
       const easier = minR <= 2 && L.prev ? ` 아직 어렵다면 쉬운 단계인 ${exById(L.prev[0]).name}을(를) 섞어 보세요.` : '';
@@ -819,9 +860,17 @@ function suggestNext(ex, last, nOver){
     }
     const r = minR + (minR >= 15 ? 2 : 1);
     return {sets:Array.from({length:n}, () => w ? {r, w} : {r}), text:`${w ? `+${w}kg × ` : ''}${r}회 · ${n}세트`,
-      why:minR >= 20 ? '20회를 넘었어요. 더 어려운 변형이나 무게(가방·덤벨)를 더해 보세요' : '모든 세트를 지난번보다 1회씩 더 해요'};
+      why:minR >= 20 ? '20회를 넘었어요. 맨 위에서 2초 멈추고 3초에 걸쳐 내려오면 같은 횟수도 훨씬 힘들어요. 집에서는 무게를 더해도 좋아요' : '모든 세트를 지난번보다 1회씩 더 해요'};
   }
-  const t = Math.min(...ss.map(x => +x.t || 0)) + 5;
+}
+function timeSuggest(ex, ss, n){
+  const minT = Math.min(...ss.map(x => +x.t || 0)), L = ladderOf(ex.id);
+  if (L && L.next && minT >= L.up){
+    const nx = exById(L.next[0]), t0 = Math.max(10, Math.round(L.next[1] * .4));
+    return {sets:Array.from({length:n}, () => ({t:t0})), text:`${nx.name} ${t0}초 · ${n}세트`, swap:nx.id,
+      why:`모든 세트 ${L.up}초 이상 버텼어요. 다음 단계(${L.pos + 2}/${L.len})인 ${nx.name}(으)로 바꿔 보세요`};
+  }
+  const t = minT + 5;
   return {sets:Array.from({length:n}, () => ({t})), text:`${t}초 · ${n}세트`, why:'버티는 시간을 5초씩 늘려요'};
 }
 function weekNeed(k){
@@ -842,7 +891,7 @@ function suggestBox(ex, last, k, ei, n, en, before){
 
 // 오늘 추천 운동: 최근 2일 쓴 근육은 쉬고, 이번 주 모자란 근육 위주로 가진 장비로 할 수 있는 종목 고르기
 let recSeed = 0;
-function buildRecommend(k, count = 5){
+function buildRecommend(k, count = atOffice() ? 3 : 4){
   const wn = weekNeed(k), need = {};
   Object.keys(GROUPS).filter(g => GROUPS[g].core).forEach(g => need[g] = wn.need(g));
   // 이번 주 한 번도 안 한 근육(미사용)은 조금 모자란 근육보다 먼저 고르도록 가중치
@@ -856,7 +905,7 @@ function buildRecommend(k, count = 5){
   const today_ = store.state.workouts[k];
   const already = new Set(today_ ? today_.entries.map(e => e.ex) : []);
   const done = new Set(store.recentExercises(60));
-  const pool = allEx().filter(e => e.type !== 'c' && owned(e) && !already.has(e.id) && e.primary.length && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n);
+  const pool = allEx().filter(e => e.type !== 'c' && avail(e) && !already.has(e.id) && e.primary.length && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n);
   const picks = [], usedPrimary = new Set();
   let rnd = recSeed * 9301 + 49297;
   const jitter = () => { rnd = (rnd * 9301 + 49297) % 233280; return rnd / 233280; };
@@ -871,7 +920,7 @@ function buildRecommend(k, count = 5){
     });
     if (!best) break;
     const lack = best.primary.filter(g => need[g] > 0).sort((a, b) => need[b] * wt(b) - need[a] * wt(a));
-    const nSets = deloadOn(k) ? 2 : Math.max(...best.primary.map(g => need[g] || 0)) >= 6 ? 4 : 3;
+    const nSets = atOffice() ? 2 : deloadOn(k) ? 2 : 3;
     const why = lack.length ? lack.slice(0, 2).map(g => wn.sets[g] > 0 ? `${groupName(g)} ${A.fmtSets(wn.sets[g])}/${A.groupRange(store.state.settings, g, 1)[0]}` : `${groupName(g)} 이번 주 안 함`).join(', ') : '';
     picks.push(best); best.primary.forEach(g => usedPrimary.add(g));
     best.primary.forEach(g => need[g] = Math.max(0, (need[g] || 0) - nSets));
@@ -880,8 +929,8 @@ function buildRecommend(k, count = 5){
   }
   picks.sort((a, b) => (b.primary.length + b.secondary.length) - (a.primary.length + a.secondary.length));
   return {picks:picks.map(e => {
-    const last = store.lastFor(e.id, k), sg = suggestNext(e, last);
-    const sets = sg ? sg.sets.slice(0, 1) : [{}];
+    const last = sugLast(e, k), sg = suggestNext(e, last);
+    const sets = sg ? sg.sets.slice(0, 1) : [e.type === 't' ? {t:20} : {r:10}];
     while (sets.length < e._rec.nSets) sets.push({...sets[0]});
     sets.length = e._rec.nSets;
     return {ex:e, sets, why:e._rec.why, plan:sg ? sg.text.replace(/ · \d+세트$/, '') : '처음 하는 종목'};
@@ -891,19 +940,21 @@ function openRecommend(){
   const k = dayKey(ui.logDate), R = buildRecommend(k);
   const tiredRegions = [...new Set(R.tired.map(g => regionName(GROUPS[g].r)))];
   openModal(`<div class="mtop"><h2>${sameDay(ui.logDate, today()) ? '오늘' : esc(fmtMD(ui.logDate))} 추천 운동</h2><button class="btn sm ghost" data-close>닫기</button></div>
-    <p class="sub" style="line-height:1.6">이번 주에 안 한 근육을 먼저, 그다음 모자란 근육 위주로, 가진 장비로 할 수 있는 종목을 골랐어요.${tiredRegions.length ? ` 최근 2일 많이 쓴 <b>${esc(tiredRegions.join(', '))}</b>은(는) 쉬게 했어요.` : ''}</p>
+    <div class="row between"><span class="sub">운동 장소</span>${placeSeg()}</div>
+    <p class="sub" style="line-height:1.6">이번 주에 안 한 근육을 먼저, 그다음 모자란 근육 위주로, ${atOffice() ? '사무실에서 조용히 할 수 있는 맨몸·의자 종목을 2세트씩' : '가진 장비로 할 수 있는 종목을 20분 분량으로'} 골랐어요.${atOffice() ? ' 의자는 바퀴 없는 것을 벽에 붙여서 써요.' : ''}${tiredRegions.length ? ` 최근 2일 많이 쓴 <b>${esc(tiredRegions.join(', '))}</b>은(는) 쉬게 했어요.` : ''}</p>
     ${R.picks.length ? `<div class="stack">${R.picks.map(p => `<div class="ritem">
         <div class="row between"><b>${esc(p.ex.name)}</b><span class="num sub">${p.sets.length}세트</span></div>
         <div class="sub">${esc(p.plan)}${p.why ? ` · 부족: ${esc(p.why)}` : ''}</div>
         <details class="how"><summary>어떻게 하나요?</summary>${howBlock(p.ex)}</details></div>`).join('')}</div>
       <div class="row"><button class="btn primary" id="recAdd">기록에 넣기</button><button class="btn" id="recAgain">다른 조합</button></div>`
-    : '<div class="card empty">이번 주 주요 근육 권장량을 모두 채웠거나, 쉬어야 할 근육만 남았어요.<br>오늘은 쉬거나 유산소를 해도 좋아요.</div>'}`, p => {
+    : `<div class="card empty">${atOffice() ? '사무실에서 채울 수 있는 근육은 다 채웠거나 쉬어야 해요. 나머지는 집에서 채워요.' : '이번 주 주요 근육 권장량을 모두 채웠거나, 쉬어야 할 근육만 남았어요.<br>오늘은 쉬거나 유산소를 해도 좋아요.'}</div>`}`, p => {
     const add = $('#recAdd', p); if (add) add.onclick = () => {
       const d = store.day(k, true); delete d.sample;
       R.picks.forEach(x => d.entries.push({ex:x.ex.id, sets:store.clone(x.sets)}));
       store.save(); closeModal(); go('log'); toast(`추천 ${R.picks.length}종목을 넣었어요`);
     };
     const ag = $('#recAgain', p); if (ag) ag.onclick = () => { recSeed++; openRecommend(); };
+    bindPlace(p, openRecommend);
   });
 }
 
@@ -1325,7 +1376,7 @@ function openExDetail(id, opt = {}){
     <div class="label">주동근 (1세트로 계산)</div><div class="musclepick">${chips(e.primary)}</div>
     ${e.secondary.length ? `<div class="label">보조근 (0.5세트로 계산)</div><div class="musclepick">${chips(e.secondary)}</div>` : ''}`}
     ${opt.inLog || opt.howFirst ? '' : howBlock(e)}
-    ${(() => { const L = ladderOf(id); return L ? `<div class="label">맨몸 운동 단계 (${L.pos + 1}/${L.len})</div><div class="ladder">${L.steps.map(([x, up], i) => `<span class="chip"${i === L.pos ? ' aria-pressed="true"' : ''}>${esc(exById(x).name)} <span class="sub">${up}회</span></span>`).join('<span class="sub">→</span>')}</div><p class="sub">모든 세트를 적힌 횟수만큼 하면 다음 단계를 제안해요.</p>` : ''; })()}
+    ${(() => { const L = ladderOf(id); return L ? `<div class="label">운동 단계 (${L.pos + 1}/${L.len})</div><div class="ladder">${L.steps.map(([x, up], i) => `<span class="chip"${i === L.pos ? ' aria-pressed="true"' : ''}>${esc(exById(x).name)} <span class="sub">${up}${exById(x).type === 't' ? '초' : '회'}</span></span>`).join('<span class="sub">→</span>')}</div><p class="sub">맨몸으로 하면 모든 세트를 적힌 만큼 했을 때, 덤벨을 들면 가장 무거운 덤벨(${MAXW.db}kg)로 목표 횟수를 채웠을 때 다음 단계를 제안해요. 다음 단계로 넘어가면 무게가 내려가도 발전으로 쳐요.</p>` : ''; })()}
     ${last ? `<div class="label">최근 기록</div><div class="prev" style="font-size:13px">${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(e, s))).join(' · ')}</div>` : ''}
     <div class="row">${opt.inLog ? '' : '<button class="btn primary" id="xAdd">오늘 기록에 추가</button>'}${last ? '<button class="btn" id="xGrow">성장 그래프</button>' : ''}${e.custom ? '<button class="btn danger" id="xDel">이 종목 삭제</button>' : ''}</div>`, p => {
     drawExFig(e, $('#xFig', p));
