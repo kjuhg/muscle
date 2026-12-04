@@ -217,6 +217,7 @@ function renderHome(){
       <span class="sub">${esc(stats.pr.label)}</span>
       ${isNow ? '' : `<span class="anchor">${esc(fmtMD(ui.anchor))} 기준<button class="btn sm ghost" id="toNow">오늘로</button></span>`}
     </div>
+    ${hasAny ? todayCard() : ''}
     <div class="map" id="map">
       <figure><div class="ph" id="mapFront">모형 불러오는 중…</div><figcaption>앞</figcaption></figure>
       <figure><div class="ph" id="mapBack">　</div><figcaption>뒤</figcaption></figure>
@@ -239,8 +240,8 @@ function renderHome(){
           <div class="recs">${recommend(g).map(e => recBtn(e)).join('') || `<span class="sub">${atOffice() ? '사무실에서 할 만한 종목이 없어요. 집에서 채워요' : '가진 장비로 할 수 있는 종목이 없어요'}</span>`}</div></div>`).join('')}</div>`
         : '<p class="sub">주요 근육이 모두 권장량을 채웠어요. 잘하고 있어요!</p>'}</section>
       ${balanceCard()}`}
-    <div class="row between"><span class="sub">운동 장소 · 추천 종목이 바뀌어요</span>${placeSeg()}</div>
-    <div class="row two"><button class="btn primary" id="goLog">운동 기록하기</button><button class="btn" id="goRec">오늘 추천 운동</button></div>`;
+    ${hasAny ? '' : `<div class="row between"><span class="sub">운동 장소 · 추천 종목이 바뀌어요</span>${placeSeg()}</div>`}
+    <div class="row two"><button class="btn primary" id="goLog">운동 기록하기</button><button class="btn" id="goRec">추천 운동 다시 보기</button></div>`;
 
   $$('[data-period]').forEach(b => b.onclick = () => { ui.period = b.dataset.period; renderHome(); });
   { const w = $('#wsOk'); if (w) w.onclick = () => { store.state.settings.weekSum = dayKey(weekStart(today())); store.save(); renderHome(); }; }
@@ -257,6 +258,7 @@ function renderHome(){
   $('#goLog').onclick = () => { ui.logDate = ui.period === 'day' ? ui.anchor : today(); go('log'); };
   $('#goRec').onclick = () => { ui.logDate = today(); openRecommend(); };
   bindPlace($('#view'), renderHome);
+  bindToday($('#view'));
   drawMap();
 }
 
@@ -930,13 +932,49 @@ function suggestBox(ex, last, k, ei, n, en, before){
   return `<div class="sug">${sg ? `<div class="row between"><span><b>오늘 제안</b> <span class="num">${esc(sg.text)}</span></span>${sg.swap ? `<button class="btn sm" data-swap="${ei}">다음 단계로 바꾸기</button>` : `<button class="btn sm" data-sug="${ei}">제안대로 채우기</button>`}</div><div class="sub">${esc(sg.why)}</div>` : ''}${wu ? `<div class="row between"><span class="sub">워밍업 먼저 <span class="num">${esc(wu.text)}</span></span><button class="btn sm ghost" data-wuadd="${ei}">워밍업 넣기</button></div>` : ''}${pl ? `<div class="plat">${pl.weeks}주째 최고 기록 그대로예요 (${esc(plateauBest(pl))}). ${esc(plateauTip(pl))}</div>` : ''}<div class="sub">${week}</div></div>`;
 }
 
-// 오늘 추천 운동: 최근 2일 쓴 근육은 쉬고, 이번 주 모자란 근육 위주로 가진 장비로 할 수 있는 종목 고르기
+// 오늘 추천 운동: 최근 2일 쓴 근육은 쉬고, 이번 주(→ 다 채웠으면 이번 달) 모자란 근육 위주로, 목표 시간 안에 들어가게 고르기
 let recSeed = 0;
-function buildRecommend(k, count = atOffice() ? 3 : 4){
-  const wn = weekNeed(k), need = {};
-  Object.keys(GROUPS).filter(g => GROUPS[g].core).forEach(g => need[g] = wn.need(g));
-  // 이번 주 한 번도 안 한 근육(미사용)은 조금 모자란 근육보다 먼저 고르도록 가중치
-  const unused = g => need[g] > 0 && !(wn.sets[g] > 0), wt = g => unused(g) ? 2 : 1;
+// 한쪽씩 하는 종목은 한 세트가 두 배 걸려요
+const UNI = /^(db_row|db_row_wide|single_|split_squat|bulgarian|step_up|bw_step_up|band_step_up|lateral_step|db_lunge|reverse_lunge|walking_lunge|lateral_lunge|curtsy|deficit_reverse|bb_lunge|side_leg|side_plank|archer|concentration|db_lean_lateral|neck_side|cross_body)/;
+// 걸리는 시간(초): 세트 동작 + 세트 사이 쉬는 시간(타이머와 같은 값) + 종목 바꾸고 준비 1분
+function estSec(ex, sets, k, wu = []){
+  const all = [...wu, ...sets];
+  let sec = 60;
+  all.forEach((x, i) => {
+    let w = ex.type === 't' ? (+x.t || 30) : Math.max(20, (+x.r || 10) * (ex.type === 'wr' ? 3 : 2.5));
+    if (UNI.test(ex.id)) w = w * 2 + 10;
+    sec += w + (i < all.length - 1 ? restOf(ex, x, k).sec : 0);
+  });
+  return sec;
+}
+const fmtMin = sec => `${Math.max(1, Math.round(sec / 60))}분`;
+// 최근 4주: 주 평균이 권장량에 얼마나 모자란지
+function monthNeed(k){
+  const end = parseKey(k), res = A.compute(store.state, exById, addDays(end, -28), addDays(end, -1));
+  const first = Object.keys(store.state.workouts).filter(x => !store.state.workouts[x].sample).sort()[0];
+  return {sets:res.sets, long:!!first && first <= dayKey(addDays(end, -21)),
+    need:g => Math.max(0, A.groupRange(store.state.settings, g, 1)[0] * 4 - (res.sets[g] || 0)) / 4};
+}
+// 집에서 운동한 날: 사무실 종목만 있는 날(점심 보충)은 빼고 세요
+function homeDays(k){
+  const st = dayKey(weekStart(parseKey(k)));
+  return Object.keys(store.state.workouts).filter(d => d >= st && d < k && !store.state.workouts[d].sample &&
+    store.state.workouts[d].entries.some(e => { const ex = exById(e.ex); return ex && ex.type !== 'c' && !OFFICE.has(ex.id) && e.sets.some(x => A.validSet(ex, x)); })).sort();
+}
+function buildRecommend(k){
+  const S = store.state.settings, core = Object.keys(GROUPS).filter(g => GROUPS[g].core);
+  const wn = weekNeed(k), mo = monthNeed(k), need = {};
+  core.forEach(g => need[g] = wn.need(g));
+  let mode = 'week';
+  if (!core.some(g => need[g] > 0)){
+    mode = 'month'; core.forEach(g => need[g] = mo.long ? mo.need(g) : 0);
+    if (!core.some(g => need[g] > 0)){ mode = 'light'; core.forEach(g => need[g] = (wn.sets[g] || 0) < A.groupRange(S, g, 1)[1] ? 1 : 0); }
+  }
+  const budget = (mode === 'light' ? Math.min(15, S.recMin || 20) : S.recMin || 20) * 60;
+  // 가중치: 이번 주 안 한 근육 ×2, 한 달 평균이 권장의 절반도 안 되는 근육 ×1.5
+  const unused = g => mode === 'week' && need[g] > 0 && !(wn.sets[g] > 0);
+  const thin = g => mo.long && mo.need(g) >= A.groupRange(S, g, 1)[0] * .5;
+  const wt = g => (unused(g) ? 2 : 1) * (thin(g) ? 1.5 : 1);
   const tired = new Set();
   [1, 2].forEach(i => {
     const d = store.state.workouts[dayKey(addDays(parseKey(k), -i))]; if (!d) return;
@@ -947,55 +985,111 @@ function buildRecommend(k, count = atOffice() ? 3 : 4){
   const already = new Set(today_ ? today_.entries.map(e => e.ex) : []);
   const done = new Set(store.recentExercises(60));
   const pool = allEx().filter(e => e.type !== 'c' && avail(e) && !already.has(e.id) && e.primary.length && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n);
-  const picks = [], usedPrimary = new Set();
-  let rnd = recSeed * 9301 + 49297;
+  const base = atOffice() || deloadOn(k) || mode === 'light' ? 2 : 3;
+  const picks = [], usedPrimary = new Set(), skip = new Set();
+  let total = 0, rnd = recSeed * 9301 + 49297;
   const jitter = () => { rnd = (rnd * 9301 + 49297) % 233280; return rnd / 233280; };
-  for (let i = 0; i < count; i++){
+  const plan = (e, n, before) => {
+    const sg = suggestNext(e, sugLast(e, k));
+    const sets = sg ? sg.sets.slice(0, 1) : [e.type === 't' ? {t:20} : {r:10}];
+    while (sets.length < n) sets.push({...sets[0]});
+    sets.length = n;
+    const wu = warmupFor(e, sg, {sets}, before.map(p => ({ex:p.ex.id})));
+    return {sets, wu, sec:estSec(e, sets, k, wu ? wu.sets : []), plan:sg ? sg.text.replace(/ · \d+세트$/, '') : '처음 하는 종목'};
+  };
+  while (picks.length < 6){
     let best = null, bs = 0;
     pool.forEach(e => {
-      if (picks.includes(e) || e.primary.some(g => usedPrimary.has(g))) return;
+      if (skip.has(e) || picks.some(p => p.ex === e || (varOf(e.id) && varOf(p.ex.id) && varOf(e.id).name === varOf(p.ex.id).name)) || e.primary.some(g => usedPrimary.has(g))) return;
       let sc = e.primary.reduce((a, g) => a + (need[g] || 0) * wt(g), 0) + e.secondary.reduce((a, g) => a + (need[g] || 0) * .5 * wt(g), 0);
       if (sc <= 0) return;
       sc = sc / Math.sqrt(e.primary.length) * (done.has(e.id) ? 1.25 : 1) * (1 + (recSeed ? jitter() * .6 : 0));
       if (sc > bs){ bs = sc; best = e; }
     });
     if (!best) break;
+    let n = base, P = plan(best, n, picks);
+    while (n > 2 && total + P.sec > budget * 1.1){ n--; P = plan(best, n, picks); }
+    if (picks.length && total + P.sec > budget * 1.1){ skip.add(best); continue; }
     const lack = best.primary.filter(g => need[g] > 0).sort((a, b) => need[b] * wt(b) - need[a] * wt(a));
-    const nSets = atOffice() ? 2 : deloadOn(k) ? 2 : 3;
-    const why = lack.length ? lack.slice(0, 2).map(g => wn.sets[g] > 0 ? `${groupName(g)} ${A.fmtSets(wn.sets[g])}/${A.groupRange(store.state.settings, g, 1)[0]}` : `${groupName(g)} 이번 주 안 함`).join(', ') : '';
-    picks.push(best); best.primary.forEach(g => usedPrimary.add(g));
-    best.primary.forEach(g => need[g] = Math.max(0, (need[g] || 0) - nSets));
-    best.secondary.forEach(g => need[g] = Math.max(0, (need[g] || 0) - nSets * .5));
-    best._rec = {nSets, why};
+    const why = mode === 'light' ? '가볍게 유지' : lack.slice(0, 2).map(g => mode === 'month' ? `${groupName(g)} 이번 달 부족`
+      : thin(g) ? `${groupName(g)} 이번 달 거의 안 함` : wn.sets[g] > 0 ? `${groupName(g)} ${A.fmtSets(wn.sets[g])}/${A.groupRange(S, g, 1)[0]}` : `${groupName(g)} 이번 주 안 함`).join(', ');
+    picks.push({ex:best, ...P, why, lack});
+    total += P.sec;
+    best.primary.forEach(g => usedPrimary.add(g));
+    best.primary.forEach(g => need[g] = Math.max(0, (need[g] || 0) - n));
+    best.secondary.forEach(g => need[g] = Math.max(0, (need[g] || 0) - n * .5));
   }
-  picks.sort((a, b) => (b.primary.length + b.secondary.length) - (a.primary.length + a.secondary.length));
-  return {picks:picks.map(e => {
-    const last = sugLast(e, k), sg = suggestNext(e, last);
-    const sets = sg ? sg.sets.slice(0, 1) : [e.type === 't' ? {t:20} : {r:10}];
-    while (sets.length < e._rec.nSets) sets.push({...sets[0]});
-    sets.length = e._rec.nSets;
-    return {ex:e, sets, why:e._rec.why, plan:sg ? sg.text.replace(/ · \d+세트$/, '') : '처음 하는 종목'};
-  }), tired:[...tired].filter(g => GROUPS[g].core)};
+  picks.sort((a, b) => (b.ex.primary.length + b.ex.secondary.length) - (a.ex.primary.length + a.ex.secondary.length));
+  const lackG = [...new Set(picks.flatMap(p => p.lack))];
+  return {picks, total, budget, mode, lackG, tired:[...tired].filter(g => GROUPS[g].core)};
+}
+// 추천 이유 한 줄
+function recReason(R){
+  const tr = [...new Set(R.tired.map(g => regionName(GROUPS[g].r)))];
+  const lr = [...new Set(R.lackG.map(g => regionName(GROUPS[g].r)))].filter(x => !tr.includes(x)).slice(0, 3);
+  const head = R.mode === 'light' ? '이번 주·이번 달 권장량을 다 채워서, 과하지 않게 가볍게 골랐어요.'
+    : R.mode === 'month' ? `이번 주는 다 채웠어요. 최근 한 달 동안 덜 한 ${lr.join('·')} 쪽 위주로 골랐어요.`
+    : lr.length ? `이번 주에 ${lr.join('·')} 쪽이 부족해요.` : '';
+  return `${head}${tr.length ? ` 최근 2일 많이 쓴 ${tr.join('·')} 쪽은 쉬게 했어요.` : ''}${atOffice() ? ' 의자는 바퀴 없는 것을 벽에 붙여서 써요.' : ''}`;
+}
+const minSeg = () => `<div class="seg" role="group" aria-label="운동 시간">${[15, 20, 30].map(m => `<button data-rmin="${m}" aria-pressed="${(store.state.settings.recMin || 20) === m}">${m}분</button>`).join('')}</div>`;
+function bindMin(root, after){
+  $$('[data-rmin]', root).forEach(b => b.onclick = () => { store.state.settings.recMin = +b.dataset.rmin; store.save(); after(); });
+}
+function recList(R){
+  return `<ol class="rlist">${R.picks.map(p => `<li class="ritem">
+      <div class="row between"><b>${esc(p.ex.name)}</b><span class="num sub">${p.sets.length}세트 · ${fmtMin(p.sec)}</span></div>
+      <div class="sub">${esc(p.plan)}${p.wu ? ' · 워밍업 포함' : ''}${p.why ? ` · ${esc(p.why)}` : ''}</div>
+      <details class="how"><summary>어떻게 하나요?</summary>${howBlock(p.ex)}</details></li>`).join('')}</ol>`;
+}
+function recEmpty(){
+  return atOffice() ? '사무실에서 채울 수 있는 근육은 다 채웠거나 쉬어야 해요. 나머지는 집에서 채워요.' : '쉬어야 할 근육만 남았어요. 오늘은 쉬거나 가볍게 걸어요.';
+}
+function addRecommend(k, R){
+  const d = store.day(k, true); delete d.sample;
+  R.picks.forEach(x => d.entries.push({ex:x.ex.id, sets:store.clone(x.sets)}));
+  ui.recMore = null; store.save(); closeModal(); ui.logDate = parseKey(k); go('log'); toast(`추천 ${R.picks.length}종목을 넣었어요 · 약 ${fmtMin(R.total)}`);
+}
+// 홈 화면 "오늘의 루틴" 카드
+function todayCard(){
+  const k = dayKey(today()), S = store.state.settings, goal = S.perWeek || 2;
+  const d = store.state.workouts[k];
+  const did = d && !d.sample ? d.entries.filter(e => { const ex = exById(e.ex); return ex && e.sets.some(x => A.validSet(ex, x)); }) : [];
+  const top = `<div class="row between"><span class="sub">장소</span>${placeSeg()}</div>`;
+  if (did.length && ui.recMore !== k) return `<section class="card stack today"><h2>오늘 기록</h2>
+    <p class="sub">${did.length}종목 · ${did.reduce((a, e) => a + e.sets.filter(x => A.validSet(exById(e.ex), x)).length, 0)}세트가 적혀 있어요.</p>
+    <div class="row"><button class="btn sm" id="tdLog">기록 보기</button><button class="btn sm ghost" id="tdMore">더 할래요</button></div></section>`;
+  const hd = homeDays(k);
+  if (!atOffice() && hd.length >= goal && ui.recMore !== k && !did.length) return `<section class="card stack today">${top}<h2>오늘은 쉬어도 돼요</h2>
+    <p class="sub" style="line-height:1.6">이번 주 목표 ${goal}번을 채웠어요 (${hd.map(x => esc(fmtMD(parseKey(x)))).join(', ')}). 쉬는 날에 근육이 자라요.</p>
+    <div class="row"><button class="btn sm" id="tdMore">그래도 할래요</button></div></section>`;
+  const R = buildRecommend(k);
+  return `<section class="card stack today">${top}
+    <div class="row between"><h2>${did.length ? '더 한다면' : '오늘의 루틴'}${R.picks.length ? ` · 약 ${fmtMin(R.total)}` : ''}</h2>${minSeg()}</div>
+    ${R.picks.length ? `<p class="sub" style="line-height:1.6">${esc(recReason(R))}</p>${recList(R)}
+      <div class="row"><button class="btn primary" id="tdAdd">기록에 넣고 시작</button><button class="btn" id="tdAgain">다른 조합</button></div>
+      <p class="sub">시간은 세트 동작 + 쉬는 시간 타이머 + 종목 바꾸는 1분으로 어림했어요.</p>`
+    : `<p class="sub">${recEmpty()}</p>`}</section>`;
+}
+function bindToday(root){
+  const k = dayKey(today());
+  const lg = $('#tdLog', root); if (lg) lg.onclick = () => { ui.logDate = today(); go('log'); };
+  const mr = $('#tdMore', root); if (mr) mr.onclick = () => { ui.recMore = k; renderHome(); };
+  const ad = $('#tdAdd', root); if (ad) ad.onclick = () => addRecommend(k, buildRecommend(k));
+  const ag = $('#tdAgain', root); if (ag) ag.onclick = () => { recSeed++; renderHome(); };
+  bindMin(root, renderHome);
 }
 function openRecommend(){
   const k = dayKey(ui.logDate), R = buildRecommend(k);
-  const tiredRegions = [...new Set(R.tired.map(g => regionName(GROUPS[g].r)))];
-  openModal(`<div class="mtop"><h2>${sameDay(ui.logDate, today()) ? '오늘' : esc(fmtMD(ui.logDate))} 추천 운동</h2><button class="btn sm ghost" data-close>닫기</button></div>
+  openModal(`<div class="mtop"><h2>${sameDay(ui.logDate, today()) ? '오늘' : esc(fmtMD(ui.logDate))} 추천 운동${R.picks.length ? ` · 약 ${fmtMin(R.total)}` : ''}</h2><button class="btn sm ghost" data-close>닫기</button></div>
     <div class="row between"><span class="sub">운동 장소</span>${placeSeg()}</div>
-    <p class="sub" style="line-height:1.6">이번 주에 안 한 근육을 먼저, 그다음 모자란 근육 위주로, ${atOffice() ? '사무실에서 조용히 할 수 있는 맨몸·의자 종목을 2세트씩' : '가진 장비로 할 수 있는 종목을 20분 분량으로'} 골랐어요.${atOffice() ? ' 의자는 바퀴 없는 것을 벽에 붙여서 써요.' : ''}${tiredRegions.length ? ` 최근 2일 많이 쓴 <b>${esc(tiredRegions.join(', '))}</b>은(는) 쉬게 했어요.` : ''}</p>
-    ${R.picks.length ? `<div class="stack">${R.picks.map(p => `<div class="ritem">
-        <div class="row between"><b>${esc(p.ex.name)}</b><span class="num sub">${p.sets.length}세트</span></div>
-        <div class="sub">${esc(p.plan)}${p.why ? ` · 부족: ${esc(p.why)}` : ''}</div>
-        <details class="how"><summary>어떻게 하나요?</summary>${howBlock(p.ex)}</details></div>`).join('')}</div>
+    <div class="row between"><span class="sub">운동 시간</span>${minSeg()}</div>
+    ${R.picks.length ? `<p class="sub" style="line-height:1.6">${esc(recReason(R))}</p>${recList(R)}
       <div class="row"><button class="btn primary" id="recAdd">기록에 넣기</button><button class="btn" id="recAgain">다른 조합</button></div>`
-    : `<div class="card empty">${atOffice() ? '사무실에서 채울 수 있는 근육은 다 채웠거나 쉬어야 해요. 나머지는 집에서 채워요.' : '이번 주 주요 근육 권장량을 모두 채웠거나, 쉬어야 할 근육만 남았어요.<br>오늘은 쉬거나 유산소를 해도 좋아요.'}</div>`}`, p => {
-    const add = $('#recAdd', p); if (add) add.onclick = () => {
-      const d = store.day(k, true); delete d.sample;
-      R.picks.forEach(x => d.entries.push({ex:x.ex.id, sets:store.clone(x.sets)}));
-      store.save(); closeModal(); go('log'); toast(`추천 ${R.picks.length}종목을 넣었어요`);
-    };
+    : `<div class="card empty">${recEmpty()}</div>`}`, p => {
+    const add = $('#recAdd', p); if (add) add.onclick = () => addRecommend(k, R);
     const ag = $('#recAgain', p); if (ag) ag.onclick = () => { recSeed++; openRecommend(); };
-    bindPlace(p, openRecommend);
+    bindPlace(p, openRecommend); bindMin(p, openRecommend);
   });
 }
 
@@ -1485,6 +1579,8 @@ function renderSet(){
     <section class="card stack"><h2>운동 목표</h2><p class="sub">목표에 따라 근육당 주간 권장 세트가 달라져요.</p>
       ${Object.entries(GOALS).map(([k, g]) => `<label class="check"><input type="radio" name="goal" value="${k}" ${s.goal === k ? 'checked' : ''}><span><b style="font-weight:500">${g.name}</b> <span class="num sub">주 ${g.range[0]}–${g.range[1]}세트</span><br><span class="sub">${g.note}</span></span></label>`).join('')}
     </section>
+    <section class="card stack"><h2>집 운동 횟수</h2><p class="sub">이번 주에 이만큼 했으면 홈 화면이 “오늘은 쉬어도 돼요”라고 알려줘요. 사무실 보충은 세지 않아요.</p>
+      <div class="seg" role="group" aria-label="주 운동 횟수">${[1, 2, 3, 4, 5].map(n => `<button data-pw="${n}" aria-pressed="${(s.perWeek || 2) === n}">주 ${n}번</button>`).join('')}</div></section>
     <section class="card stack"><h2>무게 올리는 속도</h2><p class="sub">기록 화면의 “오늘 제안”에 써요.</p>
       ${[['slow', '여유있게 (기본)', '같은 무게로 2번 연속 목표 횟수를 채우고, 그 무게를 2주 이상 썼을 때 올려요. 힘줄과 관절에 가장 안전해요.'],
          ['safe', '보통', '같은 무게로 2번 연속 목표 횟수를 채우면 올려요. 종목을 처음 4번 할 때는 1번만 채워도 올려요.'],
@@ -1524,6 +1620,7 @@ function renderSet(){
   $$('input[name=goal]').forEach(r => r.onchange = () => { s.goal = r.value; store.save(); toast(`목표: ${GOALS[r.value].name}`); });
   $$('input[name=eq]').forEach(c => c.onchange = () => { s.equip = $$('input[name=eq]:checked').map(x => x.value); store.save(); });
   $('#sRout').onclick = openRoutines;
+  $$('[data-pw]').forEach(b => b.onclick = () => { s.perWeek = +b.dataset.pw; store.save(); renderSet(); toast(`집 운동 목표: 주 ${b.dataset.pw}번`); });
   $('#sDeload').onclick = () => { const wk = dayKey(weekStart(today())), on = deloadOn(wk);
     s.deload = on ? (s.deload || []).filter(x => x !== wk) : [...(s.deload || []), wk]; store.save(); renderSet(); toast(on ? '쉬어가는 주를 취소했어요' : '이번 주는 쉬어가는 주예요'); };
   $('#sRest').onchange = e => { s.restAuto = e.target.checked; store.save(); toast(e.target.checked ? '쉬는 시간 타이머를 켰어요' : '쉬는 시간 타이머를 껐어요'); };
