@@ -186,7 +186,7 @@ function renderHome(){
     </div>
     <div class="chips" aria-label="부위 상세 보기">${MAIN_REGIONS.map(r => `<button class="chip" data-region="${r.id}">${dot(stats.rst(r.id))}${r.name}</button>`).join('')}</div>
     <div class="statline"><span>운동한 날 <b>${stats.days}</b>일</span><span>근력 운동 <b>${stats.total}</b>세트</span>${stats.cardioMin ? `<span>유산소 <b>${stats.cardioMin}</b>분${stats.cardioKm ? ` · <b>${A.fmtSets(stats.cardioKm)}</b>km` : ''}</span>` : ''}</div>
-    ${hasAny ? weekSummary() + deloadCard() : ''}
+    ${hasAny ? weekSummary() + deloadCard() + plateauCard() : ''}
     ${!hasAny ? `<div class="card empty">아직 기록이 없어요. 운동을 기록하면 쓴 근육이 색으로 칠해져요.<br><br>
         <button class="btn primary" id="startLog">첫 운동 기록하기</button><br><br><button class="btn sm ghost" id="seed">예시 기록으로 둘러보기</button></div>`
       : ui.period === 'day' ? `
@@ -293,6 +293,7 @@ function renderVSheet(keepScroll){
       <div class="bar"><i style="width:${Math.min(n / MAXB, 1) * 100}%;background:${STATUS[s].c}"></i><span class="rec" style="left:${mn / MAXB * 100}%;width:${(mx - mn) / MAXB * 100}%"></span></div>
       <div class="scale"><span>0</span><span>${mn}</span><span>${mx}</span><span>${MAXB}</span></div>
       ${contrib.length ? `<div class="grp">이 기간에 이 근육을 쓴 종목</div><div class="contrib">${contrib.map(([id, k]) => `<div><span>${esc(exById(id) ? exById(id).name : id)}</span><span>${A.fmtSets(k)}세트</span></div>`).join('')}</div>` : '<div class="grp">이 기간에 이 근육을 쓴 기록이 없어요</div>'}
+      ${plateauLine(g)}
       ${recs.length ? `<div class="grp">추천 종목</div><div class="row" style="margin-top:6px">${recs.map(e => recBtn(e, 'data-vadd')).join('')}</div>` : ''}
       <div class="grp">${esc(sel.groupKo)} 주간 목표 ${custom ? '(직접 정함)' : `(${esc(GOALS[store.state.settings.goal].name)} 기본값)`}</div>
       <div class="tgt" data-tg="${g}">
@@ -644,6 +645,87 @@ function ladderOf(id){
   }
   return null;
 }
+
+/* ---------- 정체 알림 ---------- */
+// 근육 보기: 최근 4주에 이 근육을 주로 쓴 종목 중 몇 개가 정체인지
+function plateauLine(g){
+  const k = dayKey(today()), from = dayKey(addDays(today(), -27)), fams = new Set();
+  Object.keys(store.state.workouts).filter(d => d >= from && d <= k).forEach(d => store.state.workouts[d].entries.forEach(en => {
+    const ex = exById(en.ex); if (ex && ex.type !== 'c' && ex.primary.includes(g)) fams.add(famOf(ex.id).key);
+  }));
+  if (!fams.size) return '';
+  const pl = plateaus().filter(p => fams.has(p.key));
+  return `<div class="grp">최근 4주 발전</div><div class="sub" style="margin-top:4px;line-height:1.6">이 근육 운동 ${fams.size}개 중 ${pl.length ? `<span class="platx">${pl.length}개 정체</span> (${pl.map(p => `${esc(plateauName(p))} ${p.weeks}주째`).join(', ')})` : '정체 없음, 잘 늘고 있어요'}</div>`;
+}
+// 최고 기록(무게 → 횟수/시간 순으로 비교)이 4주 넘게 안 오른 종목.
+// 맨몸 단계 종목(LADDERS)은 한 묶음: 다음 단계로 넘어가면 발전으로 봄.
+// 빼는 경우: 최근 2주 안 한 종목, 최고 기록 뒤로 4번 미만 한 종목, 최근 4주에 통증 표시, 쉬어가는 주 기록
+const PLATEAU_WEEKS = 4;
+function famOf(id){
+  const L = LADDERS.find(L => L.some(([x]) => x === id));
+  return L ? {key:'L:' + L[0][0], L} : {key:id, L:null};
+}
+const cmpSc = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+function plateaus(k = dayKey(today())){
+  // 기록 화면은 종목마다 부르므로 같은 순간의 같은 날짜는 한 번만 계산
+  const m = plateaus.memo, t = performance.now();
+  if (m && m.k === k && t - m.t < 50) return m.v;
+  const fams = new Map();
+  Object.keys(store.state.workouts).filter(d => d <= k).sort().forEach(d => store.state.workouts[d].entries.forEach(en => {
+    const ex = exById(en.ex); if (!ex || ex.type === 'c') return;
+    const b = bestSet(ex, en.sets); if (!b) return;
+    const f = famOf(ex.id), sc = [f.L ? f.L.findIndex(([x]) => x === ex.id) : 0, b.w, ex.type === 't' ? b.t : b.r];
+    if (!fams.has(f.key)) fams.set(f.key, {f, list:[]});
+    const list = fams.get(f.key).list, last = list[list.length - 1], pain = !!(en.pain && en.pain.length);
+    if (last && last.k === d){ last.pain = last.pain || pain; if (cmpSc(sc, last.sc) > 0) Object.assign(last, {ex, b, sc}); }
+    else list.push({k:d, ex, b, sc, pain});
+  }));
+  const now = parseKey(k), ago = x => Math.round((now - parseKey(x)) / 864e5), out = [];
+  fams.forEach(({f, list}) => {
+    const use = list.filter(x => !deloadOn(x.k));
+    if (!use.length || ago(use[use.length - 1].k) > 14) return;
+    if (list.some(x => x.pain && ago(x.k) <= 28)) return;
+    let best = use[0];
+    use.forEach(x => { if (cmpSc(x.sc, best.sc) > 0) best = x; });
+    const after = use.filter(x => x.k > best.k), days = ago(best.k);
+    if (days < PLATEAU_WEEKS * 7 || after.length < 4) return;
+    out.push({key:f.key, L:f.L, ex:use[use.length - 1].ex, best, weeks:Math.floor(days / 7), n:after.length});
+  });
+  out.sort((a, b) => b.weeks - a.weeks);
+  plateaus.memo = {k, t, v:out};
+  return out;
+}
+function plateauName(p){
+  if (!p.L) return p.ex.name;
+  const steps = p.L.filter(([x]) => exById(x)), pos = steps.findIndex(([x]) => x === p.best.ex.id);
+  return `${p.best.ex.name} · 맨몸 단계 ${pos + 1}/${steps.length}`;
+}
+function plateauBest(p){
+  const {ex, b} = p.best;
+  if (ex.type === 't') return `최고 ${b.t}초`;
+  if (ex.type === 'wr') return `최고 ${b.w}kg × ${b.r}회`;
+  return `최고 ${b.w ? `+${b.w}kg × ` : ''}${b.r}회`;
+}
+function plateauTip(p){
+  const g = p.ex.primary[0], wn = weekNeed(dayKey(today())), mx = A.groupRange(store.state.settings, g, 1)[1];
+  if ((wn.sets[g] || 0) > mx) return `${groupName(g)} 세트가 권장보다 많아요. 세트를 조금 줄이면 회복이 잘 돼서 오히려 늘 수 있어요`;
+  if (p.weeks >= 6) return p.L ? '쉬운 단계로 횟수를 넉넉히 채운 뒤 다시 올라오거나, 쉬어가는 주를 가져 보세요' : '비슷한 다른 종목으로 바꿔 보거나, 쉬어가는 주를 가져 보세요';
+  return '“오늘 제안”대로 1회씩 더 해 보세요';
+}
+function plateauAlts(p){
+  if (p.weeks < 6 || p.L) return [];
+  const g = p.ex.primary[0];
+  return allEx().filter(e => e.type !== 'c' && e.id !== p.ex.id && owned(e) && e.primary[0] === g && !famOf(e.id).L).slice(0, 2);
+}
+function plateauCard(){
+  const ps = plateaus(); if (!ps.length) return '';
+  return `<section class="card stack"><div class="row between"><h2>발전이 멈춘 종목</h2><span class="sub">${PLATEAU_WEEKS}주 넘게 최고 기록 그대로</span></div>
+    <div class="lack">${ps.slice(0, 3).map(p => { const alts = plateauAlts(p); return `<div class="item">
+      <span><b style="font-weight:500">${esc(plateauName(p))}</b> <span class="sub">${esc(plateauBest(p))}</span></span><span class="num">${p.weeks}주째</span>
+      <div class="recs"><span class="sub" style="line-height:1.5">${esc(plateauTip(p))}</span>${alts.map(e => recBtn(e)).join('')}</div></div>`; }).join('')}</div>
+    ${ps.length > 3 ? `<p class="sub">외 ${ps.length - 3}개</p>` : ''}</section>`;
+}
+
 // 이 종목의 기록들 (최근부터), 각 기록은 그날 유효 세트 목록
 function sessionsUpTo(ex, key){
   return Object.keys(store.state.workouts).filter(k => k <= key).sort().reverse()
@@ -754,7 +836,8 @@ function suggestBox(ex, last, k, ei, n, en, before){
   const [mn] = A.groupRange(store.state.settings, g, 1), now = wn.sets[g] || 0, need = wn.need(g);
   const week = `이번 주 ${esc(groupName(g))} ${A.fmtSets(now)}/${mn}세트${need ? ` · ${Math.ceil(need)}세트 더 하면 권장량` : ' · 권장량 채움'}`;
   const wu = warmupFor(ex, sg, en, before);
-  return `<div class="sug">${sg ? `<div class="row between"><span><b>오늘 제안</b> <span class="num">${esc(sg.text)}</span></span>${sg.swap ? `<button class="btn sm" data-swap="${ei}">다음 단계로 바꾸기</button>` : `<button class="btn sm" data-sug="${ei}">제안대로 채우기</button>`}</div><div class="sub">${esc(sg.why)}</div>` : ''}${wu ? `<div class="row between"><span class="sub">워밍업 먼저 <span class="num">${esc(wu.text)}</span></span><button class="btn sm ghost" data-wuadd="${ei}">워밍업 넣기</button></div>` : ''}<div class="sub">${week}</div></div>`;
+  const pl = plateaus(k).find(p => p.key === famOf(ex.id).key);
+  return `<div class="sug">${sg ? `<div class="row between"><span><b>오늘 제안</b> <span class="num">${esc(sg.text)}</span></span>${sg.swap ? `<button class="btn sm" data-swap="${ei}">다음 단계로 바꾸기</button>` : `<button class="btn sm" data-sug="${ei}">제안대로 채우기</button>`}</div><div class="sub">${esc(sg.why)}</div>` : ''}${wu ? `<div class="row between"><span class="sub">워밍업 먼저 <span class="num">${esc(wu.text)}</span></span><button class="btn sm ghost" data-wuadd="${ei}">워밍업 넣기</button></div>` : ''}${pl ? `<div class="plat">${pl.weeks}주째 최고 기록 그대로예요 (${esc(plateauBest(pl))}). ${esc(plateauTip(pl))}</div>` : ''}<div class="sub">${week}</div></div>`;
 }
 
 // 오늘 추천 운동: 최근 2일 쓴 근육은 쉬고, 이번 주 모자란 근육 위주로 가진 장비로 할 수 있는 종목 고르기
