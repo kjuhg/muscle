@@ -3,7 +3,7 @@ import {REGIONS, MAIN_REGIONS, GROUPS, GOALS, EQUIP, CODES, groupName, regionNam
 import {EXERCISES, TYPES, buildExercise} from './data-exercises.js';
 import {DESC} from './data-desc.js';
 import {IMG} from './data-img.js';
-import {OWN} from './data-img-own.js';
+import {OWN, MOTION} from './data-img-own.js';
 import {VARIANTS} from './data-variants.js';
 OWN.forEach(id => { if (!IMG[id]) IMG[id] = 'own'; });   // 사진·선 그림이 없으면 직접 그린 그림
 import * as store from './store.js';
@@ -1486,11 +1486,14 @@ function renderEx(){
 // 하는 법 + 영상 검색 링크 (유튜브 검색 결과를 새 창으로)
 const videoUrl = e => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e.name.replace(/\s*\(.*?\)/g, '') + ' 운동 자세');
 const videoLink = e => `<a class="btn sm" href="${videoUrl(e)}" target="_blank" rel="noopener">▶ 영상으로 보기</a>`;
-// 시작 자세 · 끝 자세 그림을 번갈아 보여주기 (CSS 애니메이션)
+// 동작 그림: 직접 그린 종목은 팔다리가 실제로 움직이는 그림(-m.svg), 사진은 시작·끝 자세를 부드럽게 겹쳐 바꾸기
+const MOVE = new Set(MOTION);
 const IMG_CREDIT = {ek:'그림: Everkinetic (CC BY-SA 4.0)', fe:'사진: free-exercise-db (퍼블릭 도메인)', own:'그림: 머슬 (빨간색 = 힘이 들어가는 곳)'};
 function exAnim(e){
   const src = IMG[e.id]; if (!src) return '';
   const x = src === 'own' ? 'svg' : 'jpg';
+  if (src === 'own' && MOVE.has(e.id)) return `<div class="exanim" role="img" aria-label="${esc(e.name)} 동작 시연: 시작 자세에서 끝 자세까지 천천히 오가요">
+    <img src="img/ex/${e.id}-m.svg" alt="" loading="lazy"><span class="st">동작 시연 · 천천히 따라 해요</span></div>`;
   return `<div class="exanim" role="img" aria-label="${esc(e.name)} 시작 자세와 끝 자세">
     <img src="img/ex/${e.id}-a.${x}" alt="" loading="lazy"><img class="b" src="img/ex/${e.id}-b.${x}" alt="" loading="lazy">
     <span class="st s1">① 시작</span><span class="st s2">② 끝</span></div>`;

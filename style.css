@@ -237,16 +237,18 @@ a.btn{text-decoration:none;color:var(--fg);display:inline-flex;align-items:cente
 .exname .q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);font-size:11px;color:var(--mute);vertical-align:2px;margin-left:2px}
 .exname:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 
-/* 동작 그림: 시작/끝 자세를 1.2초마다 바꿔 보여줌 */
+/* 동작 그림: 시작/끝 자세를 4초 주기로 (멈춤 → 부드럽게 바뀜 → 멈춤 → 돌아옴). 움직이는 svg도 같은 박자 */
 .exanim{position:relative;height:220px;background:#fff;border-radius:10px;overflow:hidden;margin-bottom:8px}
 .exanim img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
-.exanim .b,.exanim .s2{animation:exflip 2.4s steps(1) infinite}
-.exanim .s1{animation:exflip2 2.4s steps(1) infinite}
-@keyframes exflip{0%{opacity:0}50%{opacity:1}}
-@keyframes exflip2{0%{opacity:1}50%{opacity:0}}
+.exanim .b{animation:exfade 4s ease-in-out infinite}
+.exanim .s2{animation:exlab2 4s linear infinite}
+.exanim .s1{animation:exlab1 4s linear infinite}
+@keyframes exfade{0%,12%{opacity:0}42%,58%{opacity:1}88%,100%{opacity:0}}
+@keyframes exlab1{0%,27%{opacity:1}28%,72%{opacity:0}73%,100%{opacity:1}}
+@keyframes exlab2{0%,27%{opacity:0}28%,72%{opacity:1}73%,100%{opacity:0}}
 .exanim .st{position:absolute;left:8px;bottom:6px;background:rgba(12,16,19,.75);color:#fff;font-size:12px;padding:2px 8px;border-radius:8px}
 .exdesc .credit{position:static;text-align:left;padding:0;font-size:11px;color:var(--mute);margin-top:6px}
-@media (prefers-reduced-motion:reduce){.exanim .b,.exanim .s2,.exanim .s1{animation-duration:5s}}
+@media (prefers-reduced-motion:reduce){.exanim .b,.exanim .s2,.exanim .s1{animation-duration:8s}}
 
 /* 쉬는 시간 타이머 */
 #restbar{position:fixed;left:8px;right:8px;bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom,0px));z-index:70;max-width:704px;margin:0 auto;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.45)}
