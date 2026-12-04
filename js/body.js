@@ -218,6 +218,7 @@ export function createViewer(canvas, stage, {onSelect}){
     select(m){ v.selected = m || null; look(); onSelect && onSelect(v.selected); },
     setSide(s){ v.side = s; fly(); },
     setHalf(b){ v.half = b; look(); fly(); },
+    restyle(){ look(); },
   };
   return api;
 }

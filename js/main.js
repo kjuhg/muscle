@@ -1260,6 +1260,9 @@ function drawExFig(e, box){
   const back = ['back', 'glute', 'calf'].includes(GROUPS[e.primary[0]] && GROUPS[e.primary[0]].r);
   box.innerHTML = (back ? ['back', 'front'] : ['front', 'back']).map(side =>
     `<figure><img src="${body.snapshot(side)}" alt="${side === 'front' ? '앞' : '뒤'}에서 본 ${esc(e.name)} 사용 근육"><figcaption>${side === 'front' ? '앞' : '뒤'}</figcaption></figure>`).join('');
+  // 같은 3D 모형을 쓰므로, 그림을 뽑은 뒤 근육지도 색과 3D 보기 상태를 원래대로 되돌림
+  if (stats) body.applyStatus(stats.st);
+  if (viewer && !$('#viewer').hidden) viewer.restyle();
 }
 
 function openCustomForm(name, done){
