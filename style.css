@@ -276,3 +276,6 @@ body.resting #toast{bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom,
 /* 지난주 정리 */
 .weeksum{border-color:var(--accent)}
 .weeksum .label{color:var(--mute);font-size:12px;margin-bottom:2px}
+
+.recbtn{display:inline-flex;gap:2px}
+.recbtn .qbtn{min-width:34px;padding-left:0;padding-right:0;font-weight:600}
