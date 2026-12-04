@@ -4,6 +4,7 @@ import {EXERCISES, TYPES, buildExercise} from './data-exercises.js';
 import {DESC} from './data-desc.js';
 import {IMG} from './data-img.js';
 import {OWN} from './data-img-own.js';
+import {VARIANTS} from './data-variants.js';
 OWN.forEach(id => { if (!IMG[id]) IMG[id] = 'own'; });   // 사진·선 그림이 없으면 직접 그린 그림
 import * as store from './store.js';
 import * as A from './analysis.js';
@@ -34,6 +35,29 @@ function rebuildEx(){
 }
 const exById = id => exMap[id];
 const allEx = () => Object.values(exMap);
+/* ---------- 변형 묶음 (data-variants.js) ---------- */
+const VAR = {};
+VARIANTS.forEach(([name, items]) => items.forEach(([id, label]) => VAR[id] = {name, items, label}));
+const varOf = id => VAR[id] && exMap[id] ? VAR[id] : null;
+const varIds = v => v.items.map(([x]) => x).filter(x => exMap[x]);
+// 묶음의 대표: 최근에 한 변형 → 조건에 맞는 첫 변형
+function varRep(id, ok = () => true){
+  const v = varOf(id); if (!v) return id;
+  const ids = varIds(v).filter(x => ok(exMap[x])), recent = store.recentExercises(80);
+  return recent.find(x => ids.includes(x)) || ids[0] || id;
+}
+// 목록용: 같은 묶음은 한 줄로. 검색어가 어떤 변형 이름과 맞으면 그 변형을 대표로
+function collapse(list, q = ''){
+  const out = [], seen = new Set(), qq = q.trim().toLowerCase();
+  list.forEach(e => {
+    const v = varOf(e.id); if (!v){ out.push({e}); return; }
+    if (seen.has(v.name)) return; seen.add(v.name);
+    const mem = list.filter(x => varOf(x.id) && varOf(x.id).name === v.name);
+    const hit = qq && mem.find(x => x.name.toLowerCase().includes(qq) || VAR[x.id].label.toLowerCase().includes(qq));
+    out.push({e:hit || exMap[varRep(e.id, x => mem.includes(x))], v, n:mem.length});
+  });
+  return out;
+}
 // 장비 'a/b'는 둘 중 하나만 있으면 돼요 (예: 'bench/step' = 벤치나 스텝박스)
 const owned = ex => ex.equip.every(q => q.split('/').some(x => x === 'bw' || store.state.settings.equip.includes(x)));
 const equipText = ex => ex.equip.map(q => q.split('/').map(x => EQUIP[x] || x).join(' 또는 ')).join(' + ');
@@ -57,7 +81,7 @@ const bindHow = root => $$('[data-howex]', root).forEach(b => b.onclick = () => 
 /* ---------- 운동 장소: 집 / 사무실 ---------- */
 // 사무실: 조용하고 숨차지 않는 맨몸·의자 운동만 (점프·바닥에 눕기·밴드 없음)
 const OFFICE = new Set(['bw_squat', 'split_squat', 'bulgarian_split', 'wall_sit', 'side_leg_raise', 'standing_calf', 'single_calf',
-  'tibialis_raise', 'single_leg_rdl', 'incline_pushup', 'neck_side']);
+  'tibialis_raise', 'single_leg_rdl', 'incline_pushup', 'neck_side', 'bent_knee_calf']);
 const atOffice = () => store.state.settings.place === 'office';
 const avail = e => atOffice() ? OFFICE.has(e.id) : owned(e);
 const placeSeg = () => `<div class="seg" role="group" aria-label="운동 장소">${[['home', '집'], ['office', '사무실']].map(([v, t]) => `<button data-place="${v}" aria-pressed="${(store.state.settings.place || 'home') === v}">${t}</button>`).join('')}</div>`;
@@ -357,6 +381,13 @@ function defaultSets(ex, beforeKey){
   if (ex.type === 'c') return [{}];
   return [{}];
 }
+// 기록 화면의 변형 버튼 (가진 장비로 할 수 있는 변형만, 지금 것은 항상)
+function varChips(ex, ei){
+  const v = varOf(ex.id); if (!v) return '';
+  const ids = varIds(v).filter(x => x === ex.id || avail(exMap[x]) || owned(exMap[x]));
+  if (ids.length < 2) return '';
+  return `<div class="vars" role="group" aria-label="${esc(v.name)} 변형">${ids.map(x => `<button class="chip" data-var="${ei}:${x}" aria-pressed="${x === ex.id}">${esc(VAR[x].label)}</button>`).join('')}</div>`;
+}
 function addEntry(exId){
   const k = dayKey(ui.logDate), d = store.day(k, true), ex = exById(exId);
   delete d.sample;
@@ -442,6 +473,7 @@ function renderLog(){
       return `<article class="card entry">
         <header><div><h3><button class="exname" data-info="${ex.id}" aria-label="${esc(ex.name)} 하는 법 보기">${esc(ex.name)} <span class="q">?</span></button></h3><div class="muscles">${ex.type === 'c' ? '유산소' : `주동근 ${esc(muscleText(ex.primary))}${ex.secondary.length ? ` · 보조 ${esc(muscleText(ex.secondary, 2))}` : ''}`}</div></div>
           <div class="eact"><button class="icon sm" data-mv="${ei}:-1" aria-label="${esc(ex.name)} 위로" ${ei ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="icon sm" data-mv="${ei}:1" aria-label="${esc(ex.name)} 아래로" ${ei < d.entries.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="btn sm ghost" data-rm="${ei}" aria-label="${esc(ex.name)} 삭제">삭제</button></div></header>
+        ${varChips(ex, ei)}
         ${last ? `<div class="prev">지난 기록 ${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(ex, s))).join(' · ')}</div>` : ''}
         ${suggestBox(ex, sl, k, ei, en.sets.filter(s => !s.wu).length, en, d.entries.slice(0, ei))}
         <div class="sets">${(() => { let c = 0; return en.sets.map((s, si) => setRow(ex, s, ei, si, s.wu ? 0 : ++c, ckOn)).join(''); })()}</div>
@@ -464,6 +496,14 @@ function renderLog(){
     const sg = suggestNext(ex, sugLast(ex, k), en.sets.length - wus.length);
     if (!sg) return;
     en.sets = [...wus, ...store.clone(sg.sets)]; delete store.state.workouts[k].sample; store.save(); renderLog(); toast('제안대로 채웠어요');
+  });
+  $$('[data-var]').forEach(b => b.onclick = () => {
+    const [ei, id] = b.dataset.var.split(':'), en = store.day(k).entries[+ei], from = exById(en.ex), to = exById(id);
+    if (!to || en.ex === id) return;
+    const empty = en.sets.every(s => !(+s.w || +s.r || +s.t || +s.d));
+    en.ex = id;
+    if (empty || !from || from.type !== to.type) en.sets = defaultSets(to, k);
+    delete store.state.workouts[k].sample; store.save(); renderLog();
   });
   $$('[data-swap]').forEach(b => b.onclick = () => {
     const en = store.day(k).entries[+b.dataset.swap], ex = exById(en.ex), sg = suggestNext(ex, sugLast(ex, k), en.sets.filter(s => !s.wu).length);
@@ -549,9 +589,10 @@ const pick = {q:'', cat:'all', own:true};
 function filterEx(q, cat, own){
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return allEx().filter(e => (cat === 'all' || catOf(e) === cat) && (!own || owned(e)) &&
-    words.every(w => (e.name + ' ' + e.primary.map(groupName).join(' ') + ' ' + regionName(e.cat)).toLowerCase().includes(w)));
+    words.every(w => (e.name + ' ' + (VAR[e.id] ? VAR[e.id].name : '') + ' ' + e.primary.map(groupName).join(' ') + ' ' + regionName(e.cat)).toLowerCase().includes(w)));
 }
-function exItem(e, attr){
+function exItem(e, attr, v, n){
+  if (v) return `<button class="exitem" ${attr}="${e.id}"><span class="t"><b>${esc(v.name)}</b><span>${esc(VAR[e.id].label)}${n > 1 ? ` 외 변형 ${n - 1}개` : ''} · ${esc(muscleText(e.primary, 2))}</span></span></button>`;
   return `<button class="exitem" ${attr}="${e.id}"><span class="t"><b>${esc(e.name)}</b><span>${e.type === 'c' ? '유산소' : esc(muscleText(e.primary, 2))} · ${esc(equipText(e))}</span></span>${e.custom ? '<span class="tag">직접 추가</span>' : ''}</button>`;
 }
 function openPicker(opt = {}){
@@ -562,10 +603,10 @@ function openPicker(opt = {}){
     <label class="check"><input type="checkbox" id="pOwn" ${pick.own ? 'checked' : ''}> 내 장비로 할 수 있는 종목만</label>
     <div id="pList" class="exlist"></div>`, p => {
     const list = () => {
-      const recent = !pick.q && pick.cat === 'all' ? store.recentExercises(8).map(exById).filter(Boolean) : [];
-      const res = filterEx(pick.q, pick.cat, pick.own);
-      $('#pList', p).innerHTML = (recent.length ? `<div class="label">최근 한 종목</div>${recent.map(e => exItem(e, 'data-pick')).join('')}<div class="label" style="margin-top:8px">전체 ${res.length}개</div>` : `<div class="label">${res.length}개</div>`) +
-        res.map(e => exItem(e, 'data-pick')).join('') +
+      const recent = !pick.q && pick.cat === 'all' ? collapse(store.recentExercises(12).map(exById).filter(Boolean)).slice(0, 8) : [];
+      const res = collapse(filterEx(pick.q, pick.cat, pick.own), pick.q);
+      $('#pList', p).innerHTML = (recent.length ? `<div class="label">최근 한 종목</div>${recent.map(x => exItem(x.e, 'data-pick', x.v, 1)).join('')}<div class="label" style="margin-top:8px">전체 ${res.length}개 · 변형은 기록할 때 골라요</div>` : `<div class="label">${res.length}개 · 변형은 기록할 때 골라요</div>`) +
+        res.map(x => exItem(x.e, 'data-pick', x.v, x.n)).join('') +
         `<button class="btn" id="pNew">+ 목록에 없는 종목 직접 추가</button>`;
       $$('[data-pick]', p).forEach(b => b.onclick = () => onPick(b.dataset.pick));
       $('#pNew', p).onclick = () => openCustomForm(pick.q, id => onPick(id));
@@ -1337,9 +1378,9 @@ function renderEx(){
     <label class="check"><input type="checkbox" id="eOwn" ${ui.exOwned ? 'checked' : ''}> 내 장비로 할 수 있는 종목만</label>
     <div id="eList" class="stack"></div>`;
   const list = () => {
-    const res = filterEx(ui.exQuery, ui.exCat, ui.exOwned);
-    $('#eList').innerHTML = `<div class="sub">${allEx().length}개 중 ${res.length}개</div>
-      <div class="exlist">${res.map(e => exItem(e, 'data-ex')).join('') || '<div class="empty">찾는 종목이 없어요. 직접 추가해 보세요.</div>'}</div>`;
+    const res = collapse(filterEx(ui.exQuery, ui.exCat, ui.exOwned), ui.exQuery);
+    $('#eList').innerHTML = `<div class="sub">${collapse(allEx()).length}개 중 ${res.length}개 · 묶음은 안에서 변형을 골라요</div>
+      <div class="exlist">${res.map(x => exItem(x.e, 'data-ex', x.v, x.n)).join('') || '<div class="empty">찾는 종목이 없어요. 직접 추가해 보세요.</div>'}</div>`;
     $$('[data-ex]').forEach(b => b.onclick = () => openExDetail(b.dataset.ex));
   };
   $('#eQ').addEventListener('input', e => { ui.exQuery = e.target.value; list(); });
@@ -1367,7 +1408,9 @@ function howBlock(e){
 function openExDetail(id, opt = {}){
   const e = exById(id), last = store.lastFor(id, '9999');
   const chips = list => list.map(g => `<span class="chip">${esc(groupName(g))}<span class="sub">${esc(regionName(GROUPS[g].r))}</span></span>`).join('');
+  const v = varOf(id);
   openModal(`<div class="mtop"><h2>${esc(e.name)}</h2><button class="btn sm ghost" data-close>닫기</button></div>
+    ${v ? `<div class="vars" role="group" aria-label="${esc(v.name)} 변형">${varIds(v).map(x => `<button class="chip" data-dvar="${x}" aria-pressed="${x === id}">${esc(VAR[x].label)}${owned(exMap[x]) ? '' : ' <span class="sub">장비 없음</span>'}</button>`).join('')}</div>` : ''}
     <div class="sub">${esc(TYPES[e.type])} · ${esc(equipText(e))}${owned(e) ? '' : ' · 지금 장비로는 어려워요'}</div>
     ${opt.inLog || opt.howFirst ? howBlock(e) : ''}
     ${e.type === 'c' ? '<p class="sub">유산소 종목은 시간과 거리만 기록하고 근육 분석에는 넣지 않아요.</p>' : `
@@ -1380,6 +1423,7 @@ function openExDetail(id, opt = {}){
     ${last ? `<div class="label">최근 기록</div><div class="prev" style="font-size:13px">${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(e, s))).join(' · ')}</div>` : ''}
     <div class="row">${opt.inLog ? '' : '<button class="btn primary" id="xAdd">오늘 기록에 추가</button>'}${last ? '<button class="btn" id="xGrow">성장 그래프</button>' : ''}${e.custom ? '<button class="btn danger" id="xDel">이 종목 삭제</button>' : ''}</div>`, p => {
     drawExFig(e, $('#xFig', p));
+    $$('[data-dvar]', p).forEach(b => b.onclick = () => openExDetail(b.dataset.dvar, opt));
     const gb = $('#xGrow', p); if (gb) gb.onclick = () => { ui.growEx = id; ui.growMetric = null; closeModal(); go('grow'); };
     const xa = $('#xAdd', p); if (xa) xa.onclick = () => { ui.logDate = today(); addEntry(id); closeModal(); go('log'); toast(`오늘 기록에 ${e.name} 추가`); };
     const del = $('#xDel', p); if (del) del.onclick = () => confirmBox('종목 삭제', `${esc(e.name)}을(를) 목록에서 지울까요? 이미 한 기록은 남지만 근육 분석에서는 빠져요.`, '지우기', () => {

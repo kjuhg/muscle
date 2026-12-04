@@ -46,6 +46,8 @@ dead_hang|매달리기|t|pb|ff hand|LAT
 towel_hang|타월 매달리기|t|pb|ff hand|LAT
 db_row|원암 덤벨 로우|wr|db|LAT|tm rh bi dr
 db_bent_row|덤벨 벤트오버 로우|wr|db|LAT tm rh|bi dr es
+db_row_wide|원암 덤벨 로우 (팔꿈치 벌려서)|wr|db|tm rh dr|LAT bi
+db_bent_row_wide|덤벨 벤트오버 로우 (팔꿈치 벌려서)|wr|db|tm rh dr|LAT bi es
 db_chest_supported_row|체스트 서포티드 덤벨 로우|wr|db,bench|tm rh LAT|dr bi
 renegade_row|레니게이드 로우|wr|db|LAT|ra ob bi
 db_seal_row|덤벨 실 로우|wr|db,bench|tm rh LAT|dr bi
@@ -197,6 +199,7 @@ band_overhead_ext|밴드 오버헤드 익스텐션|r|band|tlg|tlt tmd
 standing_calf|스탠딩 카프 레이즈|wr|db|ga|so
 single_calf|싱글 레그 카프 레이즈|wr|db|ga|so
 seated_calf|시티드 카프 레이즈|wr|db|so|ga
+bent_knee_calf|무릎 굽힌 카프 레이즈|r|bw|so|ga
 tibialis_raise|티비알리스 레이즈|r|bw|tib|
 box_jump|박스 점프|r|step|QUAD gx|CALF
 bb_squat|바벨 백스쿼트|wr|bb|QUAD gx|ad HAM es

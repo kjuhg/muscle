@@ -1,0 +1,33 @@
+// 변형 묶음: 운동 목록에는 대표 이름 하나만 보이고, 기록할 때 변형을 골라요.
+// 변형마다 따로 저장해요(근육 계산·그림·설명·지난 기록·오늘 제안이 변형별). 묶음은 보여주는 방식만 바꿔요.
+// 형식: [대표 이름, [[종목 id, 변형 이름], ...]]  첫 번째가 기본
+export const VARIANTS = [
+  ['푸시업', [['pushup', '기본'], ['knee_pushup', '무릎'], ['incline_pushup', '인클라인(책상)'], ['decline_pushup', '디클라인'], ['wide_pushup', '와이드'], ['diamond_pushup', '다이아몬드'], ['archer_pushup', '아처'], ['clap_pushup', '클랩']]],
+  ['가슴 프레스', [['db_bench', '덤벨 벤치'], ['db_incline_press', '덤벨 인클라인'], ['db_decline_press', '덤벨 디클라인'], ['db_floor_press', '덤벨 바닥'], ['band_chest_press', '밴드'], ['bb_bench', '바벨'], ['bb_incline_bench', '바벨 인클라인'], ['bb_decline_bench', '바벨 디클라인'], ['smith_bench', '스미스 머신'], ['chest_press_machine', '머신']]],
+  ['가슴 플라이', [['db_fly', '덤벨 벤치'], ['db_incline_fly', '덤벨 인클라인'], ['db_floor_fly', '덤벨 바닥'], ['band_fly', '밴드'], ['cable_crossover', '케이블'], ['low_cable_fly', '로우 케이블'], ['pec_deck', '펙덱 머신']]],
+  ['딥스', [['bench_dips', '벤치(의자)'], ['dips_chest', '가슴'], ['dips_tri', '삼두']]],
+  ['풀업', [['pullup', '기본'], ['chinup', '친업'], ['wide_pullup', '와이드'], ['neutral_pullup', '뉴트럴'], ['band_pullup', '밴드 보조'], ['negative_pullup', '네거티브'], ['assisted_pullup', '머신 보조']]],
+  ['매달리기', [['dead_hang', '기본'], ['towel_hang', '타월']]],
+  ['원암 덤벨 로우', [['db_row', '팔꿈치 붙여서'], ['db_row_wide', '팔꿈치 벌려서']]],
+  ['벤트오버 로우', [['db_bent_row', '덤벨·팔꿈치 붙여서'], ['db_bent_row_wide', '덤벨·팔꿈치 벌려서'], ['bb_row', '바벨'], ['pendlay_row', '펜들레이(바벨)']]],
+  ['랫풀다운', [['band_pulldown', '밴드'], ['lat_pulldown', '케이블'], ['close_pulldown', '케이블 좁게']]],
+  ['데드리프트', [['db_deadlift', '덤벨'], ['deadlift', '바벨'], ['sumo_deadlift', '스모(바벨)'], ['rack_pull', '랙 풀']]],
+  ['루마니안 데드리프트', [['db_rdl', '덤벨'], ['single_leg_rdl', '한 다리'], ['bb_rdl', '바벨']]],
+  ['숄더 프레스', [['db_shoulder_press', '덤벨'], ['db_arnold_press', '아놀드'], ['band_shoulder_press', '밴드'], ['kb_press', '케틀벨'], ['bb_ohp', '바벨'], ['machine_shoulder_press', '머신']]],
+  ['레터럴 레이즈', [['db_lateral_raise', '덤벨'], ['db_lean_lateral', '한 손 기대서'], ['band_lateral', '밴드'], ['cable_lateral', '케이블']]],
+  ['리어 델트 플라이', [['db_rear_delt_fly', '덤벨'], ['reverse_pec_deck', '머신']]],
+  ['슈러그', [['db_shrug', '덤벨'], ['bb_shrug', '바벨']]],
+  ['이두 컬', [['db_curl', '덤벨'], ['hammer_curl', '해머'], ['reverse_curl', '리버스'], ['zottman_curl', '조트맨'], ['concentration_curl', '컨센트레이션'], ['incline_db_curl', '인클라인'], ['spider_curl', '스파이더'], ['cross_body_hammer', '크로스바디 해머'], ['band_curl', '밴드'], ['bb_curl', '바벨'], ['ez_curl', '이지바'], ['preacher_curl', '프리처'], ['cable_curl', '케이블']]],
+  ['삼두 익스텐션', [['db_overhead_ext', '덤벨 머리 위'], ['band_overhead_ext', '밴드 머리 위'], ['db_skullcrusher', '덤벨 스컬크러셔'], ['bb_skullcrusher', '바벨 스컬크러셔'], ['cable_overhead_ext', '케이블 머리 위']]],
+  ['푸시다운', [['band_pushdown', '밴드'], ['tri_pushdown', '케이블'], ['rope_pushdown', '로프']]],
+  ['리스트 컬', [['wrist_curl', '손바닥 위로'], ['reverse_wrist_curl', '손등 위로']]],
+  ['크런치', [['crunch', '기본'], ['reverse_crunch', '리버스'], ['bicycle_crunch', '바이시클'], ['cable_crunch', '케이블']]],
+  ['플랭크', [['plank', '기본'], ['side_plank', '옆으로']]],
+  ['행잉 레이즈', [['hanging_knee_raise', '무릎 굽혀서'], ['hanging_leg_raise', '다리 펴서'], ['toes_to_bar', '토투바']]],
+  ['스쿼트', [['bw_squat', '맨몸'], ['goblet_squat', '고블릿'], ['db_squat', '덤벨'], ['sumo_squat', '스모'], ['jump_squat', '점프'], ['band_squat', '밴드'], ['kb_goblet_squat', '케틀벨 고블릿'], ['bb_squat', '바벨 백'], ['bb_front_squat', '바벨 프론트'], ['smith_squat', '스미스 머신']]],
+  ['스플릿 스쿼트', [['split_squat', '기본'], ['bulgarian_split', '불가리안(뒷발 올려서)']]],
+  ['런지', [['db_lunge', '앞으로'], ['reverse_lunge', '뒤로'], ['walking_lunge', '걸어가며'], ['lateral_lunge', '옆으로'], ['curtsy_lunge', '커트시'], ['deficit_reverse_lunge', '스텝 위에서 뒤로'], ['bb_lunge', '바벨']]],
+  ['스텝업', [['step_up', '덤벨'], ['bw_step_up', '맨몸'], ['band_step_up', '밴드'], ['lateral_step_up', '옆으로']]],
+  ['힙 브릿지', [['hip_bridge', '기본'], ['single_leg_bridge', '한 다리'], ['elevated_bridge', '발 올려서'], ['db_hip_thrust', '덤벨 힙 쓰러스트'], ['bb_hip_thrust', '바벨 힙 쓰러스트']]],
+  ['카프 레이즈', [['standing_calf', '두 발'], ['single_calf', '한 발'], ['bent_knee_calf', '무릎 굽혀서'], ['seated_calf', '앉아서'], ['deficit_calf', '스텝 위에서'], ['calf_machine', '머신']]],
+];

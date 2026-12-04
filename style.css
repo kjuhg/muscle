@@ -283,3 +283,5 @@ body.resting #toast{bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom,
 
 .plat{color:#f0b44c;line-height:1.5}
 .platx{color:#f0b44c}
+.vars{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.vars .chip{font-size:12px;padding:4px 10px}
