@@ -277,5 +277,6 @@ body.resting #toast{bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom,
 .weeksum{border-color:var(--accent)}
 .weeksum .label{color:var(--mute);font-size:12px;margin-bottom:2px}
 
-.recbtn{display:inline-flex;gap:2px}
-.recbtn .qbtn{min-width:34px;padding-left:0;padding-right:0;font-weight:600}
+.recbtn{display:inline-flex;align-items:center;gap:4px}
+.qmini{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);font-size:11px;color:var(--mute);margin-right:4px}
+.qmini:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

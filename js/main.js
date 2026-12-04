@@ -52,7 +52,7 @@ function analyze(period = ui.period, anchor = ui.anchor){
   return {...res, pr, range, gr, st, rst, period};
 }
 // 추천 종목 버튼: [+ 이름] [?] — ?는 하는 법 보기
-const recBtn = (e, attr = 'data-addex') => `<span class="recbtn"><button class="btn sm" ${attr}="${e.id}">+ ${esc(e.name)}</button><button class="btn sm ghost qbtn" data-howex="${e.id}" aria-label="${esc(e.name)} 하는 법 보기">?</button></span>`;
+const recBtn = (e, attr = 'data-addex') => `<span class="recbtn"><button class="btn sm" ${attr}="${e.id}">+ ${esc(e.name)}</button><button class="qmini" data-howex="${e.id}" aria-label="${esc(e.name)} 하는 법 보기">?</button></span>`;
 const bindHow = root => $$('[data-howex]', root).forEach(b => b.onclick = () => openExDetail(b.dataset.howex, {howFirst:true}));
 function recommend(group, n = 2){
   return allEx().filter(e => e.type !== 'c' && e.primary.includes(group) && owned(e)).slice(0, n);
