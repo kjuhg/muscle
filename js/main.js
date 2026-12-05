@@ -1038,12 +1038,25 @@ function bindMin(root, after){
 }
 function recList(R){
   return `<ol class="rlist">${R.picks.map(p => `<li class="ritem">
-      <div class="row between"><b>${esc(p.ex.name)}</b><span class="num sub">${p.sets.length}세트 · ${fmtMin(p.sec)}</span></div>
+      <div class="row between"><label class="rpick"><input type="checkbox" data-rpick="${p.ex.id}" checked><b>${esc(p.ex.name)}</b></label><span class="num sub">${p.sets.length}세트 · ${fmtMin(p.sec)}</span></div>
       <div class="sub">${esc(p.plan)}${p.wu ? ' · 워밍업 포함' : ''}${p.why ? ` · ${esc(p.why)}` : ''}</div>
       <details class="how"><summary>어떻게 하나요?</summary>${howBlock(p.ex)}</details></li>`).join('')}</ol>`;
 }
 function recEmpty(){
   return atOffice() ? '사무실에서 채울 수 있는 근육은 다 채웠거나 쉬어야 해요. 나머지는 집에서 채워요.' : '쉬어야 할 근육만 남았어요. 오늘은 쉬거나 가볍게 걸어요.';
+}
+// 루틴 중 고른 종목만 (체크 해제한 건 빼요)
+const picked = (root, R) => R.picks.filter(p => { const c = $(`[data-rpick="${p.ex.id}"]`, root); return !c || c.checked; });
+function bindPick(root, R, k){
+  const btn = $('[data-radd]', root); if (!btn) return;
+  const upd = () => {
+    const on = picked(root, R), sec = on.reduce((a, p) => a + p.sec, 0);
+    $$('.rtime', root).forEach(x => x.textContent = on.length ? ` · 약 ${fmtMin(sec)}` : '');
+    btn.disabled = !on.length;
+    btn.textContent = !on.length ? '종목을 골라 주세요' : on.length === R.picks.length ? btn.dataset.all : `${on.length}종목만 기록에 넣기`;
+  };
+  $$('[data-rpick]', root).forEach(c => c.onchange = upd);
+  btn.onclick = () => { const on = picked(root, R); if (on.length) addRecommend(k, {...R, picks:on, total:on.reduce((a, p) => a + p.sec, 0)}); };
 }
 function addRecommend(k, R){
   const d = store.day(k, true); delete d.sample;
@@ -1065,29 +1078,29 @@ function todayCard(){
     <div class="row"><button class="btn sm" id="tdMore">그래도 할래요</button></div></section>`;
   const R = buildRecommend(k);
   return `<section class="card stack today">${top}
-    <div class="row between"><h2>${did.length ? '더 한다면' : '오늘의 루틴'}${R.picks.length ? ` · 약 ${fmtMin(R.total)}` : ''}</h2>${minSeg()}</div>
+    <div class="row between"><h2>${did.length ? '더 한다면' : '오늘의 루틴'}<span class="rtime">${R.picks.length ? ` · 약 ${fmtMin(R.total)}` : ''}</span></h2>${minSeg()}</div>
     ${R.picks.length ? `<p class="sub" style="line-height:1.6">${esc(recReason(R))}</p>${recList(R)}
-      <div class="row"><button class="btn primary" id="tdAdd">기록에 넣고 시작</button><button class="btn" id="tdAgain">다른 조합</button></div>
-      <p class="sub">시간은 세트 동작 + 쉬는 시간 타이머 + 종목 바꾸는 1분으로 어림했어요.</p>`
+      <div class="row"><button class="btn primary" data-radd data-all="기록에 넣고 시작">기록에 넣고 시작</button><button class="btn" id="tdAgain">다른 조합</button></div>
+      <p class="sub">시간이 없으면 할 종목만 체크해 두세요. 시간은 세트 동작 + 쉬는 시간 타이머 + 종목 바꾸는 1분으로 어림했어요.</p>`
     : `<p class="sub">${recEmpty()}</p>`}</section>`;
 }
 function bindToday(root){
   const k = dayKey(today());
   const lg = $('#tdLog', root); if (lg) lg.onclick = () => { ui.logDate = today(); go('log'); };
   const mr = $('#tdMore', root); if (mr) mr.onclick = () => { ui.recMore = k; renderHome(); };
-  const ad = $('#tdAdd', root); if (ad) ad.onclick = () => addRecommend(k, buildRecommend(k));
+  if ($('[data-radd]', root)) bindPick(root, buildRecommend(k), k);
   const ag = $('#tdAgain', root); if (ag) ag.onclick = () => { recSeed++; renderHome(); };
   bindMin(root, renderHome);
 }
 function openRecommend(){
   const k = dayKey(ui.logDate), R = buildRecommend(k);
-  openModal(`<div class="mtop"><h2>${sameDay(ui.logDate, today()) ? '오늘' : esc(fmtMD(ui.logDate))} 추천 운동${R.picks.length ? ` · 약 ${fmtMin(R.total)}` : ''}</h2><button class="btn sm ghost" data-close>닫기</button></div>
+  openModal(`<div class="mtop"><h2>${sameDay(ui.logDate, today()) ? '오늘' : esc(fmtMD(ui.logDate))} 추천 운동<span class="rtime">${R.picks.length ? ` · 약 ${fmtMin(R.total)}` : ''}</span></h2><button class="btn sm ghost" data-close>닫기</button></div>
     <div class="row between"><span class="sub">운동 장소</span>${placeSeg()}</div>
     <div class="row between"><span class="sub">운동 시간</span>${minSeg()}</div>
     ${R.picks.length ? `<p class="sub" style="line-height:1.6">${esc(recReason(R))}</p>${recList(R)}
-      <div class="row"><button class="btn primary" id="recAdd">기록에 넣기</button><button class="btn" id="recAgain">다른 조합</button></div>`
+      <div class="row"><button class="btn primary" data-radd data-all="기록에 넣기">기록에 넣기</button><button class="btn" id="recAgain">다른 조합</button></div>`
     : `<div class="card empty">${recEmpty()}</div>`}`, p => {
-    const add = $('#recAdd', p); if (add) add.onclick = () => addRecommend(k, R);
+    bindPick(p, R, k);
     const ag = $('#recAgain', p); if (ag) ag.onclick = () => { recSeed++; openRecommend(); };
     bindPlace(p, openRecommend); bindMin(p, openRecommend);
   });
