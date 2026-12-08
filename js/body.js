@@ -1,5 +1,6 @@
 // 3D 근육 모형: 불러오기, 상태 색칠, 2D 앞·뒤 그림 찍기, 상세 보기(돌리기·확대·선택)
 import {GROUPS, KO} from './data-muscles.js';
+import {BONES} from './data-bones.js';
 
 const THREE = window.THREE;
 // 상태 색: 근육처럼 붉은 그라데이션 (미사용 회갈색 → 부족 연분홍 → 적정 빨강 → 많이 검붉게), 과다만 보라
@@ -8,6 +9,9 @@ const HEAT = {zero:'#5b5755', half:'#9a6c66', min:'#c0453a', max:'#a3191a', over
 export const available = !!(THREE && THREE.GLTFLoader && THREE.OrbitControls);
 
 let scene, model, mannequin, key, fill, hemi, fiber = null, egg = null, bounds = null;
+// 뼈 (상세 보기에서만): 또렷한 뼈 / 흐린 뼈
+let skel = null, skelLoading = null, boneMat = null, boneGhost = null;
+const bones = [];
 export const muscles = [];
 const meshes = [];
 export const byId = {};
@@ -20,6 +24,20 @@ function setupScene(){
   model = new THREE.Group(); scene.add(model);
   mannequin = new THREE.MeshStandardMaterial({color:new THREE.Color('#8d969c').convertSRGBToLinear(), roughness:.75, transparent:true, side:THREE.DoubleSide});
   fiber = fiberTex();
+  boneMat = new THREE.MeshStandardMaterial({color:new THREE.Color('#ddd4c2').convertSRGBToLinear(), roughness:.7});
+  boneGhost = new THREE.MeshStandardMaterial({color:new THREE.Color('#ddd4c2').convertSRGBToLinear(), roughness:.7, transparent:true, opacity:.05, depthWrite:false});
+}
+// 전신 뼈 모형 (BodyParts3D). 근육 모형과 같은 원본이라 크기·위치만 맞추면 겹쳐요
+function loadBones(){
+  if (skelLoading) return skelLoading;
+  skelLoading = fetch('models/skeleton.glb').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(buf => new Promise((res, rej) => new THREE.GLTFLoader().parse(buf, '', res, rej)))
+    .then(g => {
+      skel = g.scene; skel.scale.setScalar(.43664); skel.position.set(0, -.0004, .0085); skel.visible = false;
+      skel.traverse(o => { if (o.isMesh){ o.userData.bone = o.name || o.parent.name; o.material = boneMat; o.renderOrder = 1; bones.push(o); } });
+      scene.add(skel); skel.updateMatrixWorld(true);
+    }).catch(() => { skelLoading = null; });
+  return skelLoading;
 }
 function lights(sign){ key.position.set(1.5, 3, 3 * sign); fill.position.set(-2, 1.5, -3 * sign); }
 const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
@@ -158,7 +176,9 @@ function placeOrtho(side){
 }
 export function snapshot(side){
   ensureSnap(); resetLook(); placeOrtho(side); lights(side === 'front' ? 1 : -1);
+  const sv = skel && skel.visible; if (skel) skel.visible = false;
   snapR.render(scene, ortho);
+  if (skel) skel.visible = sv;
   return snapR.domElement.toDataURL('image/png');
 }
 const ray = available ? new THREE.Raycaster() : null;
@@ -184,13 +204,18 @@ export function createViewer(canvas, stage, {onSelect}){
 
   function look(){
     const halfChanged = lastHalf !== v.half; lastHalf = v.half;
-    const mats = muscles.map(m => m.mat).concat(mannequin);
+    const mats = muscles.map(m => m.mat).concat(mannequin, boneMat, boneGhost), sel = v.selected;
     muscles.forEach(m => {
-      const inR = v.region === 'all' || m.r === v.region;
-      m.mat.opacity = inR ? 1 : .07; m.mat.depthWrite = inR;
-      if (m === v.selected){ m.mat.emissive.set(0xffffff); m.mat.emissiveIntensity = .35; } else { m.mat.emissive.copy(m.glow || new THREE.Color(0)); m.mat.emissiveIntensity = m.glowI || 0; }
+      const on = sel ? m === sel : v.region === 'all' || m.r === v.region;
+      m.mat.opacity = on ? 1 : sel ? .04 : .07; m.mat.depthWrite = on;
+      // 고르면 나머지가 흐려지니 하얗게 빛낼 필요 없음 (뼈와 헷갈리지 않게 근육 색 그대로)
+      m.mat.emissive.copy(m.glow || new THREE.Color(0)); m.mat.emissiveIntensity = m.glowI || 0;
     });
-    mannequin.opacity = v.region === 'all' ? 1 : .18; mannequin.depthWrite = v.region === 'all';
+    mannequin.opacity = sel ? .06 : v.region === 'all' ? 1 : .18; mannequin.depthWrite = !sel && v.region === 'all';
+    // 뼈: 전체 보기면 근육 뒤에 그대로(근육이 안 덮은 곳만 보임), 근육을 고르면 붙는 뼈만 또렷하게
+    const att = sel && BONES[sel.group] ? BONES[sel.group].b : null;
+    bones.forEach(o => { o.material = att ? (att.some(([re]) => re.test(o.userData.bone)) ? boneMat : boneGhost) : !sel && v.region === 'all' ? boneMat : boneGhost; });
+    labelsFor(sel);
     if (halfChanged) mats.forEach(mt => {
       mt.clippingPlanes = v.half ? [plane] : [];
       mt.side = v.half || mt === mannequin ? THREE.DoubleSide : THREE.FrontSide;
@@ -213,6 +238,43 @@ export function createViewer(canvas, stage, {onSelect}){
     if (reduce || !raf){ ctl.target.copy(t); cam.position.copy(p); tween = null; return; }
     tween = {t0:performance.now(), d:600, fT:ctl.target.clone(), fP:cam.position.clone(), tT:t, tP:p};
   }
+  // 붙는 뼈 이름표: 뼈에서 근육과 가장 가까운 곳에 점을 찍어요 (카메라 쪽 팔다리)
+  const tags = document.createElement('div'); tags.className = 'btags'; stage.appendChild(tags);
+  let anchors = [];
+  function labelsFor(sel){
+    anchors = []; tags.innerHTML = '';
+    const att = sel && BONES[sel.group] ? BONES[sel.group].b : null;
+    if (!att || !bones.length) return;
+    const side = v.half ? -1 : Math.sign(cam.position.x - ctl.target.x) || 1;
+    const mv = [], p = new THREE.Vector3(), cs = .012, cell = new Map(), key = (a, b, c) => a + ',' + b + ',' + c;
+    sel.meshes.forEach(o => { o.updateWorldMatrix(true, false); const pos = o.geometry.attributes.position; for (let i = 0; i < pos.count; i += 2){ p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); mv.push(p.clone()); } });
+    mv.forEach(q => { const k = key(Math.floor(q.x / cs), Math.floor(q.y / cs), Math.floor(q.z / cs)); (cell.get(k) || cell.set(k, []).get(k)).push(q); });
+    const near = q => { let d = Infinity; const x = Math.floor(q.x / cs), y = Math.floor(q.y / cs), z = Math.floor(q.z / cs); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++){ const l = cell.get(key(x + a, y + b, z + c)); if (l) for (const w of l){ const dd = q.distanceToSquared(w); if (dd < d) d = dd; } } return d; };
+    att.forEach(([re, name]) => {
+      const pts = [];
+      bones.filter(o => re.test(o.userData.bone)).forEach(o => {
+        o.updateWorldMatrix(true, false); const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 3){ p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); if (p.x * side > -.03) pts.push([near(p), p.clone()]); }
+      });
+      if (!pts.length) return;
+      pts.sort((a, b) => a[0] - b[0]);
+      const top = pts.slice(0, Math.max(5, pts.length * .03 | 0)), c = new THREE.Vector3();
+      top.forEach(([, q]) => c.add(q)); c.divideScalar(top.length);
+      const el = document.createElement('span'); el.className = 'btag'; el.textContent = name; tags.appendChild(el);
+      anchors.push({p:c, el});
+    });
+  }
+  const tmp = new THREE.Vector3();
+  function placeTags(){
+    if (!anchors.length) return;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    anchors.forEach(a => {
+      tmp.copy(a.p); if (v.half && tmp.x > .03){ a.el.hidden = true; return; }
+      tmp.project(cam);
+      a.el.hidden = tmp.z > 1;
+      a.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px, ${(1 - tmp.y) / 2 * h}px)`;
+    });
+  }
   const ease = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
   function tick(now){
     raf = requestAnimationFrame(tick);
@@ -221,7 +283,7 @@ export function createViewer(canvas, stage, {onSelect}){
       ctl.target.lerpVectors(tween.fT, tween.tT, e); cam.position.lerpVectors(tween.fP, tween.tP, e);
       if (k === 1) tween = null;
     }
-    ctl.update(); lights(1); r.render(scene, cam);
+    ctl.update(); lights(1); r.render(scene, cam); placeTags();
   }
   function resize(){
     const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
@@ -249,11 +311,12 @@ export function createViewer(canvas, stage, {onSelect}){
       v.side = 'front';
       look(); fly();
       if (!raf) raf = requestAnimationFrame(tick);
+      loadBones().then(() => { if (skel && raf){ skel.visible = true; look(); } });
     },
-    close(){ cancelAnimationFrame(raf); raf = 0; v.half = false; look(); resetLook(); },
+    close(){ cancelAnimationFrame(raf); raf = 0; v.half = false; v.selected = null; look(); resetLook(); if (skel) skel.visible = false; },
     focus(region){ v.region = region; v.selected = null; v.half = region !== 'all'; look(); fly(); },
     select(m){ v.selected = m || null; look(); onSelect && onSelect(v.selected); },
-    setSide(s){ v.side = s; fly(); },
+    setSide(s){ v.side = s; fly(); if (tween) setTimeout(() => labelsFor(v.selected), tween.d + 30); },
     setHalf(b){ v.half = b; look(); fly(); },
     restyle(){ look(); },
   };

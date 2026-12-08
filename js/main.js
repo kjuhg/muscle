@@ -1,5 +1,6 @@
 // 머슬 1단계 앱: 근육 지도 · 기록 · 달력 · 종목 · 설정
 import {REGIONS, MAIN_REGIONS, GROUPS, GOALS, EQUIP, CODES, groupName, regionName} from './data-muscles.js';
+import {BONES} from './data-bones.js';
 import {EXERCISES, TYPES, buildExercise} from './data-exercises.js';
 import {DESC} from './data-desc.js';
 import {IMG} from './data-img.js';
@@ -325,6 +326,17 @@ function muscleList(regionId, selected){
   return groups.map(g => `<div class="grp">${esc(groupName(g))} · ${A.fmtSets(stats.sets[g] || 0)}세트</div><div class="mlist">${
     list.filter(m => m.group === g).map(m => `<button class="mrow${m.deep ? ' deep' : ''}" data-mid="${esc(m.id)}" aria-pressed="${m === selected}"><span>${esc(m.name)}${m.deep ? ' (안쪽)' : ''}</span><span class="n">${dot(stats.st(g))}${A.fmtSets(stats.sets[g] || 0)}</span></button>`).join('')}</div>`).join('');
 }
+// 이 근육을 쓰는 종목 (접기 목록). 주로 쓰는 것 / 함께 쓰는 것, 내 장비로 되는 것 먼저
+function usesList(g){
+  const pick = f => collapse(allEx().filter(e => e.type !== 'c' && f(e)))
+    .sort((a, b) => avail(b.e) - avail(a.e));
+  const main = pick(e => e.primary.includes(g)), side = pick(e => !e.primary.includes(g) && e.secondary.includes(g));
+  if (!main.length && !side.length) return '';
+  const row = x => `<button class="urow${avail(x.e) ? '' : ' off'}" data-uex="${x.e.id}"><span>${esc(x.v ? x.v.name : x.e.name)}${x.n > 1 ? `<i> · 변형 ${x.n}개</i>` : ''}</span><span>${avail(x.e) ? '' : atOffice() ? '사무실 X' : '장비 없음'}</span></button>`;
+  return `<details class="how uses"${ui.usesOpen ? ' open' : ''}><summary>이 근육을 쓰는 운동 ${main.length + side.length}개</summary>
+    ${main.length ? `<div class="grp">주로 쓰는 운동 ${main.length}</div><div class="ulist">${main.map(row).join('')}</div>` : ''}
+    ${side.length ? `<div class="grp">함께 쓰는 운동 ${side.length}</div><div class="ulist">${side.map(row).join('')}</div>` : ''}</details>`;
+}
 function renderVSheet(keepScroll){
   const v = viewer.state, sh = $('#vSheet'), sel = v.selected;
   const view = v.region !== 'all' ? v.region : sel ? sel.r : null;
@@ -337,9 +349,11 @@ function renderVSheet(keepScroll){
     const recs = ['none', 'low'].includes(s) ? recommend(g, 3) : [];
     html += `<h2 class="row">${esc(sel.name)} ${pill(s)}</h2>
       <div class="sub">${esc(regionName(sel.r))} › ${esc(sel.groupKo)}${sel.deep ? ' · 안쪽 근육' : ''} · <b style="color:var(--fg)">${A.fmtSets(n)}세트</b> · 권장 ${mn}–${mx}</div>
+      ${BONES[g] ? `<div class="battach"><b>붙는 곳</b> ${esc(BONES[g].t)}</div>` : ''}
       <div class="bar"><i style="width:${Math.min(n / MAXB, 1) * 100}%;background:${STATUS[s].c}"></i><span class="rec" style="left:${mn / MAXB * 100}%;width:${(mx - mn) / MAXB * 100}%"></span></div>
       <div class="scale"><span>0</span><span>${mn}</span><span>${mx}</span><span>${MAXB}</span></div>
       ${contrib.length ? `<div class="grp">이 기간에 이 근육을 쓴 종목</div><div class="contrib">${contrib.map(([id, k]) => `<div><span>${esc(exById(id) ? exById(id).name : id)}</span><span>${A.fmtSets(k)}세트</span></div>`).join('')}</div>` : '<div class="grp">이 기간에 이 근육을 쓴 기록이 없어요</div>'}
+      ${usesList(g)}
       ${plateauLine(g)}
       ${recs.length ? `<div class="grp">추천 종목</div><div class="row" style="margin-top:6px">${recs.map(e => recBtn(e, 'data-vadd')).join('')}</div>` : ''}
       <div class="grp">${esc(sel.groupKo)} 주간 목표 ${custom ? '(직접 정함)' : `(${esc(GOALS[store.state.settings.goal].name)} 기본값)`}</div>
@@ -375,6 +389,8 @@ function renderVSheet(keepScroll){
     const rs = $('[data-treset]', tg); if (rs) rs.onclick = () => { delete S.targets[g]; refresh(); };
   }
   bindHow(sh);
+  const us = $('details.uses', sh); if (us) us.ontoggle = () => { ui.usesOpen = us.open; };
+  $$('[data-uex]', sh).forEach(b => b.onclick = () => openExDetail(b.dataset.uex));
   $$('[data-vadd]', sh).forEach(b => b.onclick = () => { ui.logDate = today(); addEntry(b.dataset.vadd); closeViewer(); go('log'); toast(`오늘 기록에 ${exById(b.dataset.vadd).name}을(를) 추가했어요`); });
 }
 
@@ -1634,7 +1650,7 @@ function renderSet(){
     <section class="card stack"><h2>기록 지우기</h2>
       <div class="row">${store.state.sample ? '<button class="btn sm" id="rSample">예시 기록 지우기</button>' : ''}<button class="btn sm danger" id="rAll">모든 기록 지우기</button></div>
     </section>
-    <p class="sub">근육 모형: <a href="https://github.com/kalibismail/gymmetry-muscle-model" target="_blank" rel="noopener" style="color:var(--mute)">Gymmetry muscle model</a> (Z-Anatomy · BodyParts3D 기반), <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:var(--mute)">CC BY-SA 4.0</a></p>`;
+    <p class="sub">근육 모형: <a href="https://github.com/kalibismail/gymmetry-muscle-model" target="_blank" rel="noopener" style="color:var(--mute)">Gymmetry muscle model</a> (Z-Anatomy · BodyParts3D 기반), <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:var(--mute)">CC BY-SA 4.0</a><br>뼈 모형: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener" style="color:var(--mute)">CC BY-SA 2.1 JP</a> (<a href="https://github.com/organui/skeleton-3d" target="_blank" rel="noopener" style="color:var(--mute)">OrganUI</a> 간소화본, 크기·위치 맞춤)</p>`;
   $$('input[name=goal]').forEach(r => r.onchange = () => { s.goal = r.value; store.save(); toast(`목표: ${GOALS[r.value].name}`); });
   $$('input[name=eq]').forEach(c => c.onchange = () => { s.equip = $$('input[name=eq]:checked').map(x => x.value); store.save(); });
   $('#sRout').onclick = openRoutines;

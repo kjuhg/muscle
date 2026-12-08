@@ -124,6 +124,10 @@ textarea{min-height:110px;font-family:var(--font-data);font-size:12px;resize:ver
 .vtools{position:absolute;top:10px;right:max(10px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .credit{position:absolute;left:0;right:0;bottom:4px;margin:0;text-align:center;font-size:10px;color:var(--mute);padding-inline:12px}
 .credit a{color:var(--mute)}
+.btags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.btag{position:absolute;left:0;top:0;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;padding:2px 6px 2px 14px;margin:-9px 0 0 -4px;border-radius:6px;background:linear-gradient(90deg,transparent 0 10px,rgba(11,16,19,.72) 10px)}
+.btag::before{content:'';position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.battach{font-size:13px;color:var(--mute);margin-top:6px;line-height:1.5}.battach b{color:var(--fg);font-weight:600;margin-right:4px}
 .rail{display:flex;gap:6px;overflow-x:auto;padding-block:10px;border-top:1px solid var(--line);background:var(--panel);scrollbar-width:none;flex:none}
 .rail::-webkit-scrollbar{display:none}
 .vsheet{background:var(--panel);padding-block:12px 16px;border-top:1px solid var(--line);height:min(230px,34vh);overflow-y:auto;flex:none}
@@ -232,6 +236,11 @@ details.how summary::-webkit-details-marker{display:none}
 details.how summary::before{content:'▸ '}
 details.how[open] summary::before{content:'▾ '}
 details.how .exdesc{background:var(--panel);margin-top:4px}
+details.uses{margin-top:10px}details.uses summary{font-size:14px}
+.ulist{display:flex;flex-direction:column;margin-top:4px}
+.urow{display:flex;justify-content:space-between;gap:8px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--fg);font:inherit;font-size:13px;padding:8px 2px;text-align:left;cursor:pointer}
+.urow i{font-style:normal;color:var(--mute)}.urow span:last-child{color:var(--mute);font-size:12px;white-space:nowrap}
+.urow.off span:first-child{color:var(--mute)}
 a.btn{text-decoration:none;color:var(--fg);display:inline-flex;align-items:center}
 .exname{all:unset;cursor:pointer;font:inherit;color:inherit}
 .exname .q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);font-size:11px;color:var(--mute);vertical-align:2px;margin-left:2px}
