@@ -300,3 +300,5 @@ body.resting #toast{bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom,
 .today h2{margin:0}
 .rpick{display:flex;align-items:center;gap:8px;cursor:pointer}
 .rpick input{width:20px;height:20px;margin:0}
+.battach.bund u{text-decoration:none;color:var(--fg);font-weight:600}
+.chip .bn{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 6px}

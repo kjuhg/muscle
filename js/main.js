@@ -1,5 +1,5 @@
 // 머슬 1단계 앱: 근육 지도 · 기록 · 달력 · 종목 · 설정
-import {REGIONS, MAIN_REGIONS, GROUPS, GOALS, EQUIP, CODES, groupName, regionName} from './data-muscles.js';
+import {REGIONS, MAIN_REGIONS, GROUPS, GOALS, EQUIP, CODES, groupName, regionName, bundleOf} from './data-muscles.js';
 import {bonesOf} from './data-bones.js';
 import {EXERCISES, TYPES, buildExercise} from './data-exercises.js';
 import {DESC} from './data-desc.js';
@@ -323,7 +323,7 @@ function renderVRail(){
 function muscleList(regionId, selected){
   const list = body.muscles.filter(m => m.r === regionId).sort((a, b) => a.deep - b.deep);
   const groups = Object.keys(GROUPS).filter(k => list.some(m => m.group === k));
-  return groups.map(g => `<div class="grp">${esc(groupName(g))} · ${A.fmtSets(stats.sets[g] || 0)}세트</div><div class="mlist">${
+  return groups.map(g => `<div class="grp">${esc(groupName(g))}${bundleOf(g) ? ` · ${bundleOf(g).length}개 묶음` : ''} · ${A.fmtSets(stats.sets[g] || 0)}세트</div><div class="mlist">${
     list.filter(m => m.group === g).map(m => `<button class="mrow${m.deep ? ' deep' : ''}" data-mid="${esc(m.id)}" aria-pressed="${m === selected}"><span>${esc(m.name)}${m.deep ? ' (안쪽)' : ''}</span><span class="n">${dot(stats.st(g))}${A.fmtSets(stats.sets[g] || 0)}</span></button>`).join('')}</div>`).join('');
 }
 // 이 근육을 쓰는 종목 (접기 목록). 주로 쓰는 것 / 함께 쓰는 것, 내 장비로 되는 것 먼저
@@ -349,6 +349,7 @@ function renderVSheet(keepScroll){
     const recs = ['none', 'low'].includes(s) ? recommend(g, 3) : [];
     html += `<h2 class="row">${esc(sel.name)} ${pill(s)}</h2>
       <div class="sub">${esc(regionName(sel.r))} › ${esc(sel.groupKo)}${sel.deep ? ' · 안쪽 근육' : ''} · <b style="color:var(--fg)">${A.fmtSets(n)}세트</b> · 권장 ${mn}–${mx}</div>
+      ${bundleOf(g) ? `<div class="battach bund"><b>${bundleOf(g).length}개 묶음</b> ${esc(sel.groupKo)} = ${bundleOf(g).map(x => x === sel.name ? `<u>${esc(x)}</u>` : esc(x)).join(' · ')}<br>세트는 묶음 전체로 함께 세요</div>` : ''}
       ${bonesOf(sel) ? `<div class="battach"><b>붙는 뼈</b> ${esc(bonesOf(sel).t)}</div>` : ''}
       <div class="bar"><i style="width:${Math.min(n / MAXB, 1) * 100}%;background:${STATUS[s].c}"></i><span class="rec" style="left:${mn / MAXB * 100}%;width:${(mx - mn) / MAXB * 100}%"></span></div>
       <div class="scale"><span>0</span><span>${mn}</span><span>${mx}</span><span>${MAXB}</span></div>
@@ -1535,7 +1536,7 @@ function howBlock(e){
 }
 function openExDetail(id, opt = {}){
   const e = exById(id), last = store.lastFor(id, '9999');
-  const chips = list => list.map(g => `<span class="chip">${esc(groupName(g))}<span class="sub">${esc(regionName(GROUPS[g].r))}</span></span>`).join('');
+  const chips = list => list.map(g => `<span class="chip">${esc(groupName(g))}${bundleOf(g) ? `<span class="bn" title="${esc(bundleOf(g).join(', '))}">${bundleOf(g).length}개 묶음</span>` : ''}<span class="sub">${esc(regionName(GROUPS[g].r))}</span></span>`).join('');
   const v = varOf(id);
   openModal(`<div class="mtop"><h2>${esc(e.name)}</h2><button class="btn sm ghost" data-close>닫기</button></div>
     ${v ? `<div class="vars" role="group" aria-label="${esc(v.name)} 변형">${varIds(v).map(x => `<button class="chip" data-dvar="${x}" aria-pressed="${x === id}">${esc(VAR[x].label)}${owned(exMap[x]) ? '' : ' <span class="sub">장비 없음</span>'}</button>`).join('')}</div>` : ''}
@@ -1545,7 +1546,8 @@ function openExDetail(id, opt = {}){
     <div class="exfig" id="xFig">${modelState === 'ready' ? '' : '<span class="sub">근육 그림을 불러오는 중…</span>'}</div>
     <div class="legend"><span><i class="dot" style="background:${HL.p}"></i>주동근</span><span><i class="dot" style="background:${HL.s}"></i>보조근</span></div>
     <div class="label">주동근 (1세트로 계산)</div><div class="musclepick">${chips(e.primary)}</div>
-    ${e.secondary.length ? `<div class="label">보조근 (0.5세트로 계산)</div><div class="musclepick">${chips(e.secondary)}</div>` : ''}`}
+    ${e.secondary.length ? `<div class="label">보조근 (0.5세트로 계산)</div><div class="musclepick">${chips(e.secondary)}</div>` : ''}
+    ${(() => { const bs = [...new Set([...e.primary, ...e.secondary])].filter(bundleOf); return bs.length ? `<div class="battach bund">${bs.map(g => `<b>${esc(groupName(g))}</b>${esc(bundleOf(g).join(' · '))}`).join('<br>')}</div>` : ''; })()}`}
     ${opt.inLog || opt.howFirst ? '' : howBlock(e)}
     ${(() => { const L = ladderOf(id); return L ? `<div class="label">운동 단계 (${L.pos + 1}/${L.len})</div><div class="ladder">${L.steps.map(([x, up], i) => `<span class="chip"${i === L.pos ? ' aria-pressed="true"' : ''}>${esc(exById(x).name)} <span class="sub">${up}${exById(x).type === 't' ? '초' : '회'}</span></span>`).join('<span class="sub">→</span>')}</div><p class="sub">맨몸으로 하면 모든 세트를 적힌 만큼 했을 때, 덤벨을 들면 가장 무거운 덤벨(${MAXW.db}kg)로 목표 횟수를 채웠을 때 다음 단계를 제안해요. 다음 단계로 넘어가면 무게가 내려가도 발전으로 쳐요.</p>` : ''; })()}
     ${last ? `<div class="label">최근 기록</div><div class="prev" style="font-size:13px">${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(e, s))).join(' · ')}</div>` : ''}
