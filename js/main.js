@@ -503,13 +503,18 @@ function renderLog(){
     }).join('') : `<div class="card empty">${isToday ? '오늘' : '이 날'} 기록이 없어요.<br>아래 버튼으로 종목을 추가하세요.</div>`}
     <button class="btn primary wide" id="addEx">+ 종목 추가</button>
     ${d.entries.length ? '<p class="sub" style="text-align:center">입력하면 바로 저장돼요. 횟수(시간)를 적은 세트만 계산해요.<br>세트 번호를 누르면 워밍업(W)으로 바뀌고, 워밍업은 계산에서 빠져요.</p>' : ''}
-    <div id="rDiff"></div>`;
+    <div id="rDiff"></div>
+    <button class="fab" id="fabAdd" aria-label="종목 추가" title="종목 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
   drawDiff(k);
 
   $('#dPrev').onclick = () => { ui.logDate = addDays(ui.logDate, -1); renderLog(); };
   $('#dNext').onclick = () => { ui.logDate = addDays(ui.logDate, 1); renderLog(); };
   const dt = $('#dToday'); if (dt) dt.onclick = () => { ui.logDate = today(); renderLog(); };
   $('#addEx').onclick = () => openPicker();
+  // 떠 있는 + 버튼: 스크롤해도 오른쪽 아래에 있고, 원래 버튼이 화면에 보이면 숨김
+  $('#fabAdd').onclick = () => openPicker();
+  if (window.IntersectionObserver){ const fab = $('#fabAdd'), tabH = ($('#tabs') || {}).offsetHeight || 0; // 아래 메뉴에 가려진 부분은 안 보이는 걸로
+    new IntersectionObserver(([x]) => fab.classList.toggle('hide', x.isIntersecting), {rootMargin:`0px 0px -${tabH}px 0px`, threshold:.6}).observe($('#addEx')); }
   $('#rLoad').onclick = openRoutines;
   $('#rRec').onclick = openRecommend;
   $$('[data-sug]').forEach(b => b.onclick = () => {
