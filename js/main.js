@@ -75,6 +75,8 @@ function analyze(period = ui.period, anchor = ui.anchor){
   const rst = r => A.statusOf(A.regionSets(res.sets, r), A.regionRange(S, r, pr.factor));
   return {...res, pr, range, gr, st, rst, period};
 }
+// 3D 근육 붉은 정도: [세트 수, 목표 최소, 목표 최대]
+const heatOf = g => [stats.sets[g] || 0, ...stats.gr(g)];
 // 추천 종목 버튼: [+ 이름] [?] — ?는 하는 법 보기
 const recBtn = (e, attr = 'data-addex') => `<span class="recbtn"><button class="btn sm" ${attr}="${e.id}">+ ${esc(e.name)}</button><button class="qmini" data-howex="${e.id}" aria-label="${esc(e.name)} 하는 법 보기">?</button></span>`;
 const bindHow = root => $$('[data-howex]', root).forEach(b => b.onclick = () => openExDetail(b.dataset.howex, {howFirst:true}));
@@ -267,7 +269,7 @@ function drawMap(){
   const f = $('#mapFront'), b = $('#mapBack'); if (!f) return;
   if (modelState === 'error'){ f.textContent = '3D 모형을 불러오지 못했어요'; return; }
   if (modelState !== 'ready') return;
-  body.applyStatus(stats.st);
+  body.applyStatus(stats.st, heatOf);
   const mk = (side, el) => {
     const img = new Image(); img.src = body.snapshot(side); img.alt = side === 'front' ? '앞면 근육 지도' : '뒷면 근육 지도';
     img.onclick = e => {
@@ -288,7 +290,7 @@ function openViewer(region, muscle){
   document.body.style.overflow = 'hidden';
   if (!viewer) viewer = body.createViewer($('#vCanvas'), $('#vStage'), {onSelect:() => renderVSheet(true)});
   $('#vPeriod').textContent = `${stats.pr.label} · 기본 권장 ${stats.range[0]}–${stats.range[1]}세트`;
-  body.applyStatus(stats.st);
+  body.applyStatus(stats.st, heatOf);
   renderVRail();
   viewer.open(region, muscle);
   syncVTools(); renderVSheet();
@@ -363,7 +365,7 @@ function renderVSheet(keepScroll){
   const tg = $('[data-tg]', sh);
   if (tg){
     const g = tg.dataset.tg, S = store.state.settings;
-    const refresh = () => { store.save(); stats = analyze(); body.applyStatus(stats.st); renderVRail(); syncVTools(); renderVSheet(true); };
+    const refresh = () => { store.save(); stats = analyze(); body.applyStatus(stats.st, heatOf); renderVRail(); syncVTools(); renderVSheet(true); };
     $$('[data-tstep]', tg).forEach(b => b.onclick = () => {
       const [i, d] = b.dataset.tstep.split(':').map(Number), r = [...A.weeklyRange(S, g)];
       r[i] = Math.max(0, r[i] + d); if (r[0] > r[1]) r[i ? 0 : 1] = r[i];
@@ -1549,7 +1551,7 @@ function drawExFig(e, box){
   box.innerHTML = (back ? ['back', 'front'] : ['front', 'back']).map(side =>
     `<figure><img src="${body.snapshot(side)}" alt="${side === 'front' ? '앞' : '뒤'}에서 본 ${esc(e.name)} 사용 근육"><figcaption>${side === 'front' ? '앞' : '뒤'}</figcaption></figure>`).join('');
   // 같은 3D 모형을 쓰므로, 그림을 뽑은 뒤 근육지도 색과 3D 보기 상태를 원래대로 되돌림
-  if (stats) body.applyStatus(stats.st);
+  if (stats) body.applyStatus(stats.st, heatOf);
   if (viewer && !$('#viewer').hidden) viewer.restyle();
 }
 

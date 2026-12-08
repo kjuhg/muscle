@@ -2,26 +2,58 @@
 import {GROUPS, KO} from './data-muscles.js';
 
 const THREE = window.THREE;
-export const COLORS = {none:'#56626c', low:'#4f8df0', ok:'#3dbb7c', high:'#ef6a4e'};
+// 상태 색: 근육처럼 붉은 그라데이션 (미사용 회갈색 → 부족 연분홍 → 적정 빨강 → 많이 검붉게), 과다만 보라
+export const COLORS = {none:'#5b5755', low:'#a8615a', ok:'#c0453a', high:'#9b4dff'};
+const HEAT = {zero:'#5b5755', half:'#9a6c66', min:'#c0453a', max:'#a3191a', over:'#6a2bb8', glow:'#9b4dff'};
 export const available = !!(THREE && THREE.GLTFLoader && THREE.OrbitControls);
 
-let scene, model, mannequin, grad, key, fill, egg = null, bounds = null;
+let scene, model, mannequin, key, fill, hemi, fiber = null, egg = null, bounds = null;
 export const muscles = [];
 const meshes = [];
 export const byId = {};
 
 function setupScene(){
   scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xe6eef3, 0x1a2228, .8));
-  key = new THREE.DirectionalLight(0xffffff, .85); fill = new THREE.DirectionalLight(0xffffff, .45);
-  scene.add(key, fill);
+  hemi = new THREE.HemisphereLight(0xfff1ea, 0x251a18, .45);
+  key = new THREE.DirectionalLight(0xfff4ec, 1.25); fill = new THREE.DirectionalLight(0xbfd8ff, .5);
+  scene.add(hemi, key, fill);
   model = new THREE.Group(); scene.add(model);
-  grad = new THREE.DataTexture(new Uint8Array([80,80,80,255, 150,150,150,255, 205,205,205,255]), 3, 1, THREE.RGBAFormat);
-  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
-  mannequin = new THREE.MeshToonMaterial({color:0x7d8891, gradientMap:grad, transparent:true, side:THREE.DoubleSide});
+  mannequin = new THREE.MeshStandardMaterial({color:new THREE.Color('#8d969c').convertSRGBToLinear(), roughness:.75, transparent:true, side:THREE.DoubleSide});
+  fiber = fiberTex();
 }
-const toonColor = s => new THREE.Color(COLORS[s] || COLORS.none).multiplyScalar(s === 'none' || !s ? .22 : .82);
-function lights(sign){ key.position.set(1.5, 3, 3 * sign); fill.position.set(-1.5, 1.5, -3 * sign); }
+function lights(sign){ key.position.set(1.5, 3, 3 * sign); fill.position.set(-2, 1.5, -3 * sign); }
+const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+// 세트 수 → 근육 색 [색, 빛남 색, 빛남 세기]. 기준은 그 근육의 목표 범위(mn~mx)
+function heatColor(n, mn, mx){
+  if (!(n > 0)) return [lin(HEAT.zero), null, 0];
+  if (n > mx) return [lin(HEAT.over), lin(HEAT.glow), .6];
+  if (n < mn){ const t = n / mn; return [t < .5 ? lin(HEAT.zero).lerp(lin(HEAT.half), .3 + t * 1.4) : lin(HEAT.half).lerp(lin(HEAT.min), (t - .5) * 2), null, 0]; }
+  return [lin(HEAT.min).lerp(lin(HEAT.max), mx > mn ? (n - mn) / (mx - mn) : 0), null, 0];
+}
+// 근육결: 가는 줄무늬 질감 (모형에 UV가 없어서 세계 좌표로 입혀요)
+function fiberTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 2){ const v = 110 + Math.random() * 60 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + Math.random(), 0, 1.3, 256); }
+  for (let i = 0; i < 900; i++){ const v = 100 + Math.random() * 80 | 0; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1, 6 + Math.random() * 18); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function muscleMat(){
+  const m = new THREE.MeshStandardMaterial({color:lin(HEAT.zero), roughness:.5, transparent:true});
+  m.onBeforeCompile = sh => {
+    sh.uniforms.fTex = {value:fiber};
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D fTex; varying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 fw = abs(vWN); fw /= (fw.x + fw.y + fw.z);
+        float fh = texture2D(fTex, vWP.zy * 9.0).r * fw.x + texture2D(fTex, vWP.xz * 9.0).r * fw.y + texture2D(fTex, vWP.xy * 9.0).r * fw.z;
+        diffuseColor.rgb *= 0.82 + 0.36 * fh;`);
+  };
+  m.customProgramCacheKey = () => 'muscle-fiber';
+  return m;
+}
+function setLook(m, [c, glow, gi]){ m.mat.color.copy(c); m.glow = glow; m.glowI = gi; m.mat.emissive.copy(glow || new THREE.Color(0)); m.mat.emissiveIntensity = gi; }
 
 function groupOf(obj){
   for (let o = obj; o && o !== model; o = o.parent){
@@ -50,7 +82,7 @@ function addModel(root, deepFile){
     if (!m){
       const grp = GROUPS[g.key];
       m = byId[uid] = {id:uid, name:KO[childId] || grp.ko, group:g.key, groupKo:grp.ko, r:grp.r, deep:g.deep || deepFile, status:'none', meshes:[]};
-      m.mat = new THREE.MeshToonMaterial({color:toonColor('none'), gradientMap:grad, transparent:true});
+      m.mat = muscleMat(); m.glow = null; m.glowI = 0;
       muscles.push(m);
     }
     o.material = m.mat; o.userData.m = m;
@@ -88,17 +120,22 @@ export function load(){
   return loading;
 }
 
-export function applyStatus(statusOfGroup){
-  muscles.forEach(m => { m.status = statusOfGroup(m.group); m.mat.color.copy(toonColor(m.status)); });
+// statusOfGroup: 상태 이름, heatOfGroup: [세트 수, 목표 최소, 목표 최대] → 붉은 정도
+export function applyStatus(statusOfGroup, heatOfGroup){
+  muscles.forEach(m => {
+    m.status = statusOfGroup(m.group);
+    const h = heatOfGroup ? heatOfGroup(m.group) : null;
+    setLook(m, h ? heatColor(...h) : [lin(COLORS[m.status] || COLORS.none), null, 0]);
+  });
 }
 
 // 임의 색칠 (종목 상세의 주동근·보조근 그림용). colorOfGroup이 null이면 미사용 색
 export function paint(colorOfGroup){
-  muscles.forEach(m => { const c = colorOfGroup(m.group); m.mat.color.copy(c ? new THREE.Color(c).multiplyScalar(.82) : toonColor('none')); });
+  muscles.forEach(m => { const c = colorOfGroup(m.group); setLook(m, [c ? lin(c) : lin(HEAT.zero), null, 0]); });
 }
 
 function resetLook(){
-  muscles.forEach(m => { m.mat.opacity = 1; m.mat.depthWrite = true; m.mat.emissive.set(0); m.mat.emissiveIntensity = 0; });
+  muscles.forEach(m => { m.mat.opacity = 1; m.mat.depthWrite = true; m.mat.emissive.copy(m.glow || new THREE.Color(0)); m.mat.emissiveIntensity = m.glowI || 0; });
   mannequin.opacity = 1; mannequin.depthWrite = true;
 }
 
@@ -109,7 +146,7 @@ function ensureSnap(){
   if (snapR) return;
   snapR = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
   snapR.setPixelRatio(2); snapR.setSize(SW, SH, false);
-  snapR.setClearColor(0x000000, 0); snapR.outputEncoding = THREE.sRGBEncoding;
+  snapR.setClearColor(0x000000, 0); snapR.outputEncoding = THREE.sRGBEncoding; snapR.toneMapping = THREE.ACESFilmicToneMapping; snapR.toneMappingExposure = .9;
   snapCenter = bounds.getCenter(new THREE.Vector3());
   const hh = bounds.getSize(new THREE.Vector3()).y * .53, hw = hh * SW / SH;
   ortho = new THREE.OrthographicCamera(-hw, hw, hh, -hh, .1, 20);
@@ -136,7 +173,7 @@ export function pick(side, u, v){
 export function createViewer(canvas, stage, {onSelect}){
   const r = new THREE.WebGLRenderer({canvas, antialias:true});
   r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  r.setClearColor(0x0c1013); r.outputEncoding = THREE.sRGBEncoding; r.localClippingEnabled = true;
+  r.setClearColor(0x0c1013); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .9; r.localClippingEnabled = true;
   const cam = new THREE.PerspectiveCamera(35, 1, .05, 50);
   const ctl = new THREE.OrbitControls(cam, canvas);
   ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = .35; ctl.maxDistance = 6;
@@ -151,7 +188,7 @@ export function createViewer(canvas, stage, {onSelect}){
     muscles.forEach(m => {
       const inR = v.region === 'all' || m.r === v.region;
       m.mat.opacity = inR ? 1 : .07; m.mat.depthWrite = inR;
-      m.mat.emissive.set(m === v.selected ? 0xffffff : 0); m.mat.emissiveIntensity = m === v.selected ? .4 : 0;
+      if (m === v.selected){ m.mat.emissive.set(0xffffff); m.mat.emissiveIntensity = .35; } else { m.mat.emissive.copy(m.glow || new THREE.Color(0)); m.mat.emissiveIntensity = m.glowI || 0; }
     });
     mannequin.opacity = v.region === 'all' ? 1 : .18; mannequin.depthWrite = v.region === 'all';
     if (halfChanged) mats.forEach(mt => {
