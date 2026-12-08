@@ -1,6 +1,7 @@
 // 3D 근육 모형: 불러오기, 상태 색칠, 2D 앞·뒤 그림 찍기, 상세 보기(돌리기·확대·선택)
 import {GROUPS, KO} from './data-muscles.js';
 import {bonesOf} from './data-bones.js';
+import {resplitLats} from './lats.js';
 
 const THREE = window.THREE;
 // 상태 색: 근육처럼 붉은 그라데이션 (미사용 회갈색 → 부족 연분홍 → 적정 빨강 → 많이 검붉게), 과다만 보라
@@ -126,6 +127,7 @@ export function load(){
     .then(([main, detail]) => {
       addModel(main.scene, false);
       if (detail) addModel(detail.scene, true);
+      resplitLats(THREE, byId.upper_lats, byId.lower_lats); // 광배근 상부·하부를 결 방향으로
       if (face){
         const b = new THREE.Box3().setFromObject(face), sz = b.getSize(new THREE.Vector3());
         egg = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 30), mannequin);
