@@ -1,6 +1,6 @@
 // 3D 근육 모형: 불러오기, 상태 색칠, 2D 앞·뒤 그림 찍기, 상세 보기(돌리기·확대·선택)
 import {GROUPS, KO} from './data-muscles.js';
-import {BONES} from './data-bones.js';
+import {bonesOf} from './data-bones.js';
 
 const THREE = window.THREE;
 // 상태 색: 근육처럼 붉은 그라데이션 (미사용 회갈색 → 부족 연분홍 → 적정 빨강 → 많이 검붉게), 과다만 보라
@@ -213,7 +213,7 @@ export function createViewer(canvas, stage, {onSelect}){
     });
     mannequin.opacity = sel ? .06 : v.region === 'all' ? 1 : .18; mannequin.depthWrite = !sel && v.region === 'all';
     // 뼈: 전체 보기면 근육 뒤에 그대로(근육이 안 덮은 곳만 보임), 근육을 고르면 붙는 뼈만 또렷하게
-    const att = sel && BONES[sel.group] ? BONES[sel.group].b : null;
+    const att = bonesOf(sel) ? bonesOf(sel).b : null;
     bones.forEach(o => { o.material = att ? (att.some(([re]) => re.test(o.userData.bone)) ? boneMat : boneGhost) : !sel && v.region === 'all' ? boneMat : boneGhost; });
     labelsFor(sel);
     if (halfChanged) mats.forEach(mt => {
@@ -243,7 +243,7 @@ export function createViewer(canvas, stage, {onSelect}){
   let anchors = [];
   function labelsFor(sel){
     anchors = []; tags.innerHTML = '';
-    const att = sel && BONES[sel.group] ? BONES[sel.group].b : null;
+    const att = bonesOf(sel) ? bonesOf(sel).b : null;
     if (!att || !bones.length) return;
     const side = v.half ? -1 : Math.sign(cam.position.x - ctl.target.x) || 1;
     const mv = [], p = new THREE.Vector3(), cs = .012, cell = new Map(), key = (a, b, c) => a + ',' + b + ',' + c;

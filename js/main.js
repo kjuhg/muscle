@@ -1,6 +1,6 @@
 // 머슬 1단계 앱: 근육 지도 · 기록 · 달력 · 종목 · 설정
 import {REGIONS, MAIN_REGIONS, GROUPS, GOALS, EQUIP, CODES, groupName, regionName} from './data-muscles.js';
-import {BONES} from './data-bones.js';
+import {bonesOf} from './data-bones.js';
 import {EXERCISES, TYPES, buildExercise} from './data-exercises.js';
 import {DESC} from './data-desc.js';
 import {IMG} from './data-img.js';
@@ -349,7 +349,7 @@ function renderVSheet(keepScroll){
     const recs = ['none', 'low'].includes(s) ? recommend(g, 3) : [];
     html += `<h2 class="row">${esc(sel.name)} ${pill(s)}</h2>
       <div class="sub">${esc(regionName(sel.r))} › ${esc(sel.groupKo)}${sel.deep ? ' · 안쪽 근육' : ''} · <b style="color:var(--fg)">${A.fmtSets(n)}세트</b> · 권장 ${mn}–${mx}</div>
-      ${BONES[g] ? `<div class="battach"><b>붙는 곳</b> ${esc(BONES[g].t)}</div>` : ''}
+      ${bonesOf(sel) ? `<div class="battach"><b>붙는 뼈</b> ${esc(bonesOf(sel).t)}</div>` : ''}
       <div class="bar"><i style="width:${Math.min(n / MAXB, 1) * 100}%;background:${STATUS[s].c}"></i><span class="rec" style="left:${mn / MAXB * 100}%;width:${(mx - mn) / MAXB * 100}%"></span></div>
       <div class="scale"><span>0</span><span>${mn}</span><span>${mx}</span><span>${MAXB}</span></div>
       ${contrib.length ? `<div class="grp">이 기간에 이 근육을 쓴 종목</div><div class="contrib">${contrib.map(([id, k]) => `<div><span>${esc(exById(id) ? exById(id).name : id)}</span><span>${A.fmtSets(k)}세트</span></div>`).join('')}</div>` : '<div class="grp">이 기간에 이 근육을 쓴 기록이 없어요</div>'}
