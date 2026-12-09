@@ -1154,7 +1154,7 @@ function todayCard(){
   const d = store.state.workouts[k];
   const did = d && !d.sample ? d.entries.filter(e => { const ex = exById(e.ex); return ex && e.sets.some(x => A.validSet(ex, x)); }) : [];
   const top = `<div class="row between"><span class="sub">장소</span>${placeSeg()}</div>`;
-  if (did.length && ui.recMore !== k) return `<section class="card stack today"><h2>오늘 기록</h2>
+  if (did.length && ui.recMore !== k) return `<section class="card stack today">${top}<h2>오늘 기록</h2>
     <p class="sub">${did.length}종목 · ${did.reduce((a, e) => a + e.sets.filter(x => A.validSet(exById(e.ex), x)).length, 0)}세트가 적혀 있어요.</p>
     <div class="row"><button class="btn sm" id="tdLog">기록 보기</button><button class="btn sm ghost" id="tdMore">더 할래요</button></div></section>`;
   const hd = homeDays(k);
