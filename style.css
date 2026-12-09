@@ -225,6 +225,8 @@ textarea{min-height:110px;font-family:var(--font-data);font-size:12px;resize:ver
 .mgrid button[aria-pressed="true"] > span{color:var(--accent)}
 
 /* 제안 · 추천 */
+.goal{font-size:13px;padding:2px 2px 0}
+.goal .sub{font-size:12px;margin-top:2px}
 .sug{display:flex;flex-direction:column;gap:4px;border:1px dashed color-mix(in srgb,var(--accent) 55%,var(--line2));border-radius:8px;padding:8px 10px;font-size:13px}
 .sug b{color:var(--accent);font-weight:700;margin-right:4px}
 .row.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}

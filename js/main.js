@@ -396,12 +396,6 @@ function renderVSheet(keepScroll){
 }
 
 /* ================= 기록 ================= */
-function defaultSets(ex, beforeKey){
-  const last = store.lastFor(ex.id, beforeKey);
-  if (last) return last.sets.map(s => ({...s}));
-  if (ex.type === 'c') return [{}];
-  return [{}];
-}
 // 기록 화면의 변형 버튼 (가진 장비로 할 수 있는 변형만, 지금 것은 항상)
 function varChips(ex, ei){
   const v = varOf(ex.id); if (!v) return '';
@@ -412,9 +406,31 @@ function varChips(ex, ei){
 function addEntry(exId){
   const k = dayKey(ui.logDate), d = store.day(k, true), ex = exById(exId);
   delete d.sample;
-  d.entries.push({ex:exId, sets:defaultSets(ex, k)});
+  d.entries.push(newEntry(ex, k));
   store.save();
 }
+// 기록에 넣는 새 종목: 세트는 0개에서 시작하고, 목표(몇 세트·무게·횟수)만 기억해 둬요.
+// '+ 세트 추가'를 누를 때마다 목표 값으로 한 세트씩 생겨요
+function newEntry(ex, k, plan){
+  if (!ex || ex.type === 'c') return {ex:ex ? ex.id : '', sets:plan && plan.length ? store.clone(plan).map(({done, wu, ...x}) => x) : [{}]};
+  const main = (plan || []).filter(x => !x.wu && (+x.w || +x.r || +x.t));
+  let goal = null;
+  const mk = ss => { const all = ss.map(({done, wu, ...x}) => x); return {n:all.length, s:all[0], all}; };
+  if (main.length) goal = mk(main);
+  else { const sg = suggestNext(ex, sugLast(ex, k)); if (sg) goal = mk(sg.sets); }
+  return goal ? {ex:ex.id, sets:[], goal} : {ex:ex.id, sets:[]};
+}
+// '+ 세트 추가'의 값: 오늘 한 본 세트 → 목표 → 오늘 제안 → 지난 기록
+function nextSetOf(ex, en, k){
+  const main = en.sets.filter(x => !x.wu), mine = main[main.length - 1], G = en.goal && (en.goal.all || [en.goal.s]);
+  // 목표 값을 그대로 쓰고 있으면 목표의 다음 세트 값, 직접 고쳤으면 고친 값을 이어서
+  if (mine) return G && G[main.length] && main.every((x, i) => G[i] && setText0(exById(en.ex), x) === setText0(exById(en.ex), G[i])) ? G[main.length] : mine;
+  if (G) return G[0];
+  const sg = suggestNext(ex, sugLast(ex, k)); if (sg) return sg.sets[0];
+  const last = store.lastFor(ex.id, k);
+  return last ? ([...last.sets].reverse().find(x => !x.wu && A.validSet(ex, x)) || {}) : {};
+}
+const goalText = (ex, g) => `${setText0(ex, g.s)} · ${g.n}세트`;
 // 이 종목의 최근 60일 최고 무게 (워밍업 제외, 오늘 전까지)
 function topWeight(exId, k){
   const from = dayKey(addDays(parseKey(k), -60)); let top = 0;
@@ -497,6 +513,8 @@ function renderLog(){
         ${varChips(ex, ei)}
         ${last ? `<div class="prev">지난 기록 ${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(ex, s))).join(' · ')}</div>` : ''}
         ${suggestBox(ex, sl, k, ei, en.sets.filter(s => !s.wu).length, en, d.entries.slice(0, ei))}
+        ${ex.type !== 'c' && (en.goal || !en.sets.length) ? (() => { const nm = en.sets.filter(s => !s.wu).length, nx = nextSetOf(ex, en, k), has = +nx.w || +nx.r || +nx.t;
+          return `<div class="goal">${en.goal ? `<b>목표</b> <span class="num">${esc(goalText(ex, en.goal))}</span> <span class="sub">· 지금 ${nm}세트${nm >= en.goal.n ? ' ✓' : ''}</span>` : '<b>0세트</b>'}${en.sets.length ? '' : `<div class="sub">‘+ 세트 추가’를 누를 때마다 ${has ? `<span class="num">${esc(setText0(ex, nx))}</span> 값으로 ` : ''}한 세트씩 생겨요. 먼저 ‘+ 워밍업’을 넣어도 돼요</div>`}</div>`; })() : ''}
         <div class="sets">${(() => { let c = 0; return en.sets.map((s, si) => setRow(ex, s, ei, si, s.wu ? 0 : ++c, ckOn)).join(''); })()}</div>
         <div class="row"><button class="btn sm" data-addset="${ei}">+ 세트 추가</button>${ex.type === 'c' ? '' : `<button class="btn sm ghost" data-wuone="${ei}">+ 워밍업</button><button class="btn sm ${en.pain && en.pain.length ? 'painon' : 'ghost'}" data-pain="${ei}">${en.pain && en.pain.length ? `통증: ${esc(en.pain.join(', '))}` : '통증 표시'}</button>`}</div>
       </article>`;
@@ -528,13 +546,13 @@ function renderLog(){
     if (!to || en.ex === id) return;
     const empty = en.sets.every(s => !(+s.w || +s.r || +s.t || +s.d));
     en.ex = id;
-    if (empty || !from || from.type !== to.type) en.sets = defaultSets(to, k);
+    if (empty || !from || from.type !== to.type){ const ne = newEntry(to, k); en.sets = ne.sets; if (ne.goal) en.goal = ne.goal; else delete en.goal; }
     delete store.state.workouts[k].sample; store.save(); renderLog();
   });
   $$('[data-swap]').forEach(b => b.onclick = () => {
     const en = store.day(k).entries[+b.dataset.swap], ex = exById(en.ex), sg = suggestNext(ex, sugLast(ex, k), en.sets.filter(s => !s.wu).length);
     if (!sg || !sg.swap) return;
-    en.ex = sg.swap; en.sets = store.clone(sg.sets); delete en.pain; delete store.state.workouts[k].sample;
+    en.ex = sg.swap; en.sets = store.clone(sg.sets); delete en.pain; delete en.goal; delete store.state.workouts[k].sample;
     store.save(); renderLog(); toast(`${exById(sg.swap).name}(으)로 바꿨어요`);
   });
   $$('[data-wuadd]').forEach(b => b.onclick = () => {
@@ -546,7 +564,7 @@ function renderLog(){
   // 가벼운 워밍업 세트 1개 넣기 (본 세트의 절반 정도). 하루에 나눠 할 때도 매번 넣을 수 있게
   $$('[data-wuone]').forEach(b => b.onclick = () => {
     const en = store.day(k).entries[+b.dataset.wuone], ex = exById(en.ex), filled = x => +x.w || +x.r || +x.t;
-    const sg = suggestNext(ex, sugLast(ex, k)), ref = [...en.sets].reverse().find(x => !x.wu && filled(x)) || (sg && sg.sets[0]) || {};
+    const sg = suggestNext(ex, sugLast(ex, k)), ref = [...en.sets].reverse().find(x => !x.wu && filled(x)) || (en.goal && en.goal.s) || (sg && sg.sets[0]) || {};
     const st = stepOf(ex), w = {wu:true};
     if (ex.type === 'wr'){ const kg = +ref.w || 0; if (kg) w.w = Math.max(Math.min(st, kg), Math.round(Math.floor(kg * .5 / st + 1e-9) * st * 10) / 10); w.r = 10; }
     else if (ex.type === 'r') w.r = Math.max(3, Math.round((+ref.r || 10) * .5));
@@ -606,15 +624,14 @@ function renderLog(){
     store.save(); drawDiff(k);
   }));
   $$('[data-addset]').forEach(b => b.onclick = () => {
-    const en = store.day(k).entries[+b.dataset.addset];
-    const c = {...([...en.sets].reverse().find(x => !x.wu) || en.sets[en.sets.length - 1] || {})}; delete c.wu; delete c.done; en.sets.push(c); store.save(); renderLog();
+    const en = store.day(k).entries[+b.dataset.addset], ex = exById(en.ex);
+    const c = {...(ex ? nextSetOf(ex, en, k) : {})}; delete c.wu; delete c.done; en.sets.push(c); delete store.state.workouts[k].sample; store.save(); renderLog();
     const rows = $$(`[data-e="${b.dataset.addset}"]`); if (rows.length) rows[rows.length - 1].focus();
   });
   $$('[data-del]').forEach(b => b.onclick = () => {
     const [ei, si] = b.dataset.del.split(':').map(Number);
     const en = store.day(k).entries[ei]; en.sets.splice(si, 1);
-    if (!en.sets.length) store.day(k).entries.splice(ei, 1);
-    store.cleanDay(k); store.save(); renderLog();
+    store.save(); renderLog();
   });
   $$('[data-rm]').forEach(b => b.onclick = () => {
     const ei = +b.dataset.rm, ex = exById(store.day(k).entries[ei].ex);
@@ -1128,7 +1145,7 @@ function bindPick(root, R, k){
 }
 function addRecommend(k, R){
   const d = store.day(k, true); delete d.sample;
-  R.picks.forEach(x => d.entries.push({ex:x.ex.id, sets:store.clone(x.sets)}));
+  R.picks.forEach(x => d.entries.push(newEntry(x.ex, k, x.sets)));
   ui.recMore = null; store.save(); closeModal(); ui.logDate = parseKey(k); go('log'); toast(`추천 ${R.picks.length}종목을 넣었어요 · 약 ${fmtMin(R.total)}`);
 }
 // 홈 화면 "오늘의 루틴" 카드
@@ -1176,6 +1193,9 @@ function openRecommend(){
 
 /* ================= 루틴 ================= */
 const setsSig = (ex, sets) => sets.map(s => setText(ex, s)).join(',');
+// 루틴에 남길 세트: 한 세트가 있으면 그대로, 0세트면 목표 세트
+const planOf = e => { const ss = e.sets.map(({done, ...x}) => x);
+  return !ss.some(x => !x.wu) && e.goal ? [...ss, ...store.clone(e.goal.all || Array.from({length:e.goal.n}, () => e.goal.s))] : ss; };
 function routineDiff(k){
   const d = store.state.workouts[k];
   if (!d || !d.routine || d.routine.ack) return null;
@@ -1184,7 +1204,7 @@ function routineDiff(k){
   const added = dIds.filter(x => !rIds.includes(x)), removed = rIds.filter(x => !dIds.includes(x));
   const common = dIds.filter(x => rIds.includes(x)), rCommon = rIds.filter(x => dIds.includes(x));
   const reordered = common.join() !== rCommon.join();
-  const changed = common.filter(id => { const ex = exById(id); return ex && setsSig(ex, d.entries.find(e => e.ex === id).sets) !== setsSig(ex, r.items.find(i => i.ex === id).sets); });
+  const changed = common.filter(id => { const ex = exById(id); return ex && setsSig(ex, planOf(d.entries.find(e => e.ex === id))) !== setsSig(ex, r.items.find(i => i.ex === id).sets); });
   if (!added.length && !removed.length && !reordered && !changed.length) return null;
   return {r, d, added, removed, reordered, changed};
 }
@@ -1199,7 +1219,7 @@ function drawDiff(k){
     <p class="sub">운동을 마친 뒤에 골라도 돼요. 반영하면 다음에 이 루틴을 불러올 때 오늘 내용으로 채워져요.</p>
     <div class="row"><button class="btn primary sm" id="rApply">루틴에 반영</button><button class="btn ghost sm" id="rKeep">이번만 바꾼 거예요</button></div></section>`;
   $('#rApply').onclick = () => {
-    df.r.items = df.d.entries.map(e => ({ex:e.ex, sets:store.clone(e.sets).map(({done, ...x}) => x)})); delete df.r.sample;
+    df.r.items = df.d.entries.map(e => ({ex:e.ex, sets:planOf(e)})); delete df.r.sample;
     df.d.routine.ack = true; store.save(); toast(`‘${df.r.name}’ 루틴을 고쳤어요`); renderLog();
   };
   $('#rKeep').onclick = () => { df.d.routine.ack = true; store.save(); box.innerHTML = ''; };
@@ -1222,7 +1242,7 @@ function loadRoutine(id){
   const r = store.routineById(id), k = dayKey(ui.logDate), d = store.day(k, true);
   delete d.sample;
   let n = 0;
-  r.items.forEach(i => { if (exById(i.ex) && !d.entries.some(e => e.ex === i.ex)){ d.entries.push({ex:i.ex, sets:store.clone(i.sets.length ? i.sets : [{}]).map(({done, ...x}) => x)}); n++; } });
+  r.items.forEach(i => { if (exById(i.ex) && !d.entries.some(e => e.ex === i.ex)){ d.entries.push(newEntry(exById(i.ex), k, i.sets)); n++; } });
   if (!d.routine) d.routine = {id};
   store.cleanDay(k); store.save(); closeModal(); go('log');
   toast(n ? `‘${r.name}’ ${n}종목을 불러왔어요` : '이미 모두 들어 있어요');
@@ -1236,7 +1256,7 @@ function saveDayAsRoutine(k){
     $('#rsGo', p).onclick = () => {
       const name = $('#rsName', p).value.trim() || `루틴 ${store.state.routines.length + 1}`;
       const id = 'r_' + Date.now().toString(36);
-      store.state.routines.push({id, name, items:d.entries.map(e => ({ex:e.ex, sets:store.clone(e.sets).map(({done, ...x}) => x)}))});
+      store.state.routines.push({id, name, items:d.entries.map(e => ({ex:e.ex, sets:planOf(e)}))});
       d.routine = {id, ack:true}; store.save(); closeModal(); toast(`‘${name}’ 루틴을 저장했어요`); renderLog();
     };
   });
