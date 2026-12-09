@@ -32,7 +32,7 @@ export const KIND_NAME = {big:'여러 관절을 쓰는 큰 운동', small:'한 �
 
 // 쉬는 시간(초)과 그렇게 정한 이유
 // top: 이 종목의 최근 최고 무게 (없으면 0)
-export function restFor(ex, s, {GROUPS, prog = 'slow', top = 0, adj = 0}){
+export function restFor(ex, s, {GROUPS, prog = 'slow', top = 0, adj = 0, short = false}){
   if (s.wu) return {sec: 45, why: ['워밍업 세트']};
   const kind = restKind(ex, GROUPS), why = [KIND_NAME[kind]];
   let sec = KIND_BASE[kind];
@@ -45,6 +45,7 @@ export function restFor(ex, s, {GROUPS, prog = 'slow', top = 0, adj = 0}){
   const w = +s.w || 0;
   if (w && top && w >= top * 0.95){ sec += 15; why.push('내 최고 무게 근처'); }
   if (prog === 'slow'){ sec += 15; why.push('여유있게 모드'); }
+  if (short){ sec = sec * 2 / 3; why.push('짧게 쉬기'); }
   if (adj){ sec += adj; why.push(`직접 ${adj > 0 ? '+' : ''}${adj}초`); }
   sec = Math.max(30, Math.min(300, Math.round(sec / 15) * 15));
   return {sec, why};

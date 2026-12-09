@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 116 159 89"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><line x1="-400.0" y1="181.0" x2="800.0" y2="181.0" stroke="#c3ccd3" stroke-width="3" stroke-linecap="round"/>
+<line x1="96.0" y1="171.0" x2="68.3" y2="140.7" stroke="#9aa9b4" stroke-width="11" stroke-linecap="round"/>
+<line x1="68.3" y1="140.7" x2="54.0" y2="177.0" stroke="#9aa9b4" stroke-width="9.9" stroke-linecap="round"/>
+<line x1="54.0" y1="177.0" x2="42.0" y2="177.0" stroke="#9aa9b4" stroke-width="8.8" stroke-linecap="round"/>
+<line x1="146.0" y1="171.0" x2="118.1" y2="168.3" stroke="#9aa9b4" stroke-width="10" stroke-linecap="round"/>
+<line x1="118.1" y1="168.3" x2="94.0" y2="178.0" stroke="#9aa9b4" stroke-width="9.0" stroke-linecap="round"/>
+<line x1="96.0" y1="171.0" x2="146.0" y2="171.0" stroke="#24323c" stroke-width="17" stroke-linecap="round"/>
+<line x1="146.0" y1="171.0" x2="153.0" y2="171.0" stroke="#24323c" stroke-width="9" stroke-linecap="round"/>
+<circle cx="162.5" cy="171.0" r="9.5" fill="#24323c"/>
+<circle cx="96.0" cy="175.0" r="6" fill="#e5533c"/>
+<line x1="96.0" y1="171.0" x2="69.5" y2="139.7" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="69.5" y1="139.7" x2="58.0" y2="177.0" stroke="#24323c" stroke-width="10.8" stroke-linecap="round"/>
+<line x1="58.0" y1="177.0" x2="46.0" y2="177.0" stroke="#24323c" stroke-width="9.600000000000001" stroke-linecap="round"/>
+<line x1="146.0" y1="171.0" x2="118.6" y2="165.2" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="118.6" y1="165.2" x2="96.0" y2="178.0" stroke="#24323c" stroke-width="9.450000000000001" stroke-linecap="round"/>
+<path d="M80.0,166.0 Q80.0,154.0 80.0,147.0" fill="none" stroke="#4f6170" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>
+<polygon points="80.0,142.0 83.8,149.0 76.2,149.0" fill="#4f6170" stroke="#4f6170" stroke-width="1.5" stroke-linejoin="round"/></svg>

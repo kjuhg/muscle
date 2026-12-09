@@ -88,7 +88,7 @@ export function lastFor(exId, beforeKey){
   const keys = Object.keys(state.workouts).filter(k => k < beforeKey).sort().reverse();
   for (const k of keys){
     const e = state.workouts[k].entries.find(x => x.ex === exId);
-    if (e && e.sets.length) return {key:k, sets:e.sets, pain:e.pain || []};
+    if (e && e.sets.length) return {key:k, sets:e.sets, pain:e.pain || [], feel:e.feel};
   }
   return null;
 }

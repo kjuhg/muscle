@@ -311,3 +311,7 @@ body.resting #toast{bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom,
 .fab.hide{opacity:0;transform:scale(.8);pointer-events:none}
 body.resting .fab{bottom:calc(var(--tabh) + 92px + env(safe-area-inset-bottom,0px))}
 #view:has(input:focus) .fab{display:none}
+
+.feel{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.feel .sub{font-size:12px;margin-right:2px}
+.feel .chip{font-size:12px;padding:4px 10px}

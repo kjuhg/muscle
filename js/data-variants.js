@@ -2,7 +2,7 @@
 // 변형마다 따로 저장해요(근육 계산·그림·설명·지난 기록·오늘 제안이 변형별). 묶음은 보여주는 방식만 바꿔요.
 // 형식: [대표 이름, [[종목 id, 변형 이름], ...]]  첫 번째가 기본
 export const VARIANTS = [
-  ['푸시업', [['pushup', '기본'], ['knee_pushup', '무릎'], ['incline_pushup', '인클라인(책상)'], ['decline_pushup', '디클라인'], ['wide_pushup', '와이드'], ['diamond_pushup', '다이아몬드'], ['archer_pushup', '아처'], ['clap_pushup', '클랩']]],
+  ['푸시업', [['pushup', '기본'], ['wall_pushup', '벽'], ['knee_pushup', '무릎'], ['incline_pushup', '인클라인(책상)'], ['decline_pushup', '디클라인'], ['wide_pushup', '와이드'], ['diamond_pushup', '다이아몬드'], ['archer_pushup', '아처'], ['clap_pushup', '클랩']]],
   ['가슴 프레스', [['db_bench', '덤벨 벤치'], ['db_incline_press', '덤벨 인클라인'], ['db_decline_press', '덤벨 디클라인'], ['db_floor_press', '덤벨 바닥'], ['band_chest_press', '밴드'], ['bb_bench', '바벨'], ['bb_incline_bench', '바벨 인클라인'], ['bb_decline_bench', '바벨 디클라인'], ['smith_bench', '스미스 머신'], ['chest_press_machine', '머신']]],
   ['가슴 플라이', [['db_fly', '덤벨 벤치'], ['db_incline_fly', '덤벨 인클라인'], ['db_floor_fly', '덤벨 바닥'], ['band_fly', '밴드'], ['cable_crossover', '케이블'], ['low_cable_fly', '로우 케이블'], ['pec_deck', '펙덱 머신']]],
   ['딥스', [['bench_dips', '벤치(의자)'], ['dips_chest', '가슴'], ['dips_tri', '삼두']]],
@@ -22,7 +22,7 @@ export const VARIANTS = [
   ['푸시다운', [['band_pushdown', '밴드'], ['tri_pushdown', '케이블'], ['rope_pushdown', '로프']]],
   ['리스트 컬', [['wrist_curl', '손바닥 위로'], ['reverse_wrist_curl', '손등 위로']]],
   ['크런치', [['crunch', '기본'], ['reverse_crunch', '리버스'], ['bicycle_crunch', '바이시클'], ['cable_crunch', '케이블']]],
-  ['플랭크', [['plank', '기본'], ['side_plank', '옆으로']]],
+  ['플랭크', [['plank', '기본'], ['side_plank', '옆으로'], ['knee_side_plank', '옆으로·무릎'], ['reverse_plank', '리버스'], ['bear_hold', '베어'], ['plank_shoulder_tap', '숄더 탭'], ['plank_up_down', '업다운']]],
   ['행잉 레이즈', [['hanging_knee_raise', '무릎 굽혀서'], ['hanging_leg_raise', '다리 펴서'], ['toes_to_bar', '토투바']]],
   ['스쿼트', [['bw_squat', '맨몸'], ['goblet_squat', '고블릿'], ['db_squat', '덤벨'], ['sumo_squat', '스모'], ['jump_squat', '점프'], ['band_squat', '밴드'], ['kb_goblet_squat', '케틀벨 고블릿'], ['bb_squat', '바벨 백'], ['bb_front_squat', '바벨 프론트'], ['smith_squat', '스미스 머신']]],
   ['스플릿 스쿼트', [['split_squat', '기본'], ['bulgarian_split', '불가리안(뒷발 올려서)']]],

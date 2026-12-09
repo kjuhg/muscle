@@ -18,7 +18,7 @@ import {dayKey, parseKey, today, addDays, sameDay, fmtFull, fmtMD, WD, weekStart
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STATUS = {none:{label:'미사용', c:body.COLORS.none}, low:{label:'부족', c:body.COLORS.low}, ok:{label:'적정', c:body.COLORS.ok}, high:{label:'과다', c:body.COLORS.high}};
+const STATUS = {none:{label:'미사용', c:body.COLORS.none}, low:{label:'부족', c:body.COLORS.low}, ok:{label:'적정', c:body.COLORS.ok}, high:{label:'많음', c:body.COLORS.high}};
 const pill = s => `<span class="pill" style="background:${STATUS[s].c}">${STATUS[s].label}</span>`;
 const dot = s => `<i class="dot" style="background:${STATUS[s].c}"></i>`;
 const CATS = [...MAIN_REGIONS.map(r => ({id:r.id, name:r.name})), {id:'neck', name:'목·손·발'}, {id:'cardio', name:'유산소'}];
@@ -84,7 +84,7 @@ const bindHow = root => $$('[data-howex]', root).forEach(b => b.onclick = () => 
 /* ---------- 운동 장소: 집 / 사무실 ---------- */
 // 사무실: 조용하고 숨차지 않는 맨몸·의자 운동만 (점프·바닥에 눕기·밴드 없음)
 const OFFICE = new Set(['bw_squat', 'split_squat', 'bulgarian_split', 'wall_sit', 'side_leg_raise', 'standing_calf', 'single_calf',
-  'tibialis_raise', 'single_leg_rdl', 'incline_pushup', 'neck_side', 'bent_knee_calf']);
+  'tibialis_raise', 'single_leg_rdl', 'incline_pushup', 'neck_side', 'bent_knee_calf', 'wall_pushup', 'chair_squat']);
 const atOffice = () => store.state.settings.place === 'office';
 const avail = e => atOffice() ? OFFICE.has(e.id) : owned(e);
 const placeSeg = () => `<div class="seg" role="group" aria-label="운동 장소">${[['home', '집'], ['office', '사무실']].map(([v, t]) => `<button data-place="${v}" aria-pressed="${(store.state.settings.place || 'home') === v}">${t}</button>`).join('')}</div>`;
@@ -94,7 +94,7 @@ function sugLast(ex, k){
   if (!(atOffice() && ex.type === 'wr')) return store.lastFor(ex.id, k);
   for (const d of Object.keys(store.state.workouts).filter(x => x < k).sort().reverse()){
     const e = store.state.workouts[d].entries.find(x => x.ex === ex.id && x.sets.some(s => A.validSet(ex, s)));
-    if (e && e.sets.filter(s => A.validSet(ex, s)).every(s => !(+s.w))) return {key:d, sets:e.sets, pain:e.pain || []};
+    if (e && e.sets.filter(s => A.validSet(ex, s)).every(s => !(+s.w))) return {key:d, sets:e.sets, pain:e.pain || [], feel:e.feel};
   }
   return null;
 }
@@ -226,7 +226,7 @@ function renderHome(){
       <figure><div class="ph" id="mapBack">　</div><figcaption>뒤</figcaption></figure>
     </div>
     <div class="legend">
-      <span>${dot('none')}미사용</span><span>${dot('low')}부족 1–${mn - 1 || 0}</span><span>${dot('ok')}적정 ${mn}–${mx}</span><span>${dot('high')}과다 ${mx + 1}+</span>
+      <span>${dot('none')}미사용</span><span>${dot('low')}부족 1–${mn - 1 || 0}</span><span>${dot('ok')}적정 ${mn}–${mx}</span><span>${dot('high')}많음 ${mx + 1}+</span>
       <span>· 근육당 세트, ${esc(GOALS[store.state.settings.goal].name)} 기준</span>
     </div>
     <div class="chips" aria-label="부위 상세 보기">${MAIN_REGIONS.map(r => `<button class="chip" data-region="${r.id}">${dot(stats.rst(r.id))}${r.name}</button>`).join('')}</div>
@@ -440,7 +440,7 @@ function topWeight(exId, k){
 }
 function restOf(ex, s, k){
   const S = store.state.settings;
-  return rest.restFor(ex, s, {GROUPS, prog:S.prog || 'slow', top:topWeight(ex.id, k), adj:(S.rest || {})[ex.id] || 0});
+  return rest.restFor(ex, s, {GROUPS, prog:S.prog || 'slow', top:topWeight(ex.id, k), adj:(S.rest || {})[ex.id] || 0, short:!!S.restShort});
 }
 rest.setAdjHandler((exId, d) => {
   const S = store.state.settings; S.rest = {...(S.rest || {})};
@@ -516,11 +516,12 @@ function renderLog(){
         ${ex.type !== 'c' && (en.goal || !en.sets.length) ? (() => { const nm = en.sets.filter(s => !s.wu).length, nx = nextSetOf(ex, en, k), has = +nx.w || +nx.r || +nx.t;
           return `<div class="goal">${en.goal ? `<b>목표</b> <span class="num">${esc(goalText(ex, en.goal))}</span> <span class="sub">· 지금 ${nm}세트${nm >= en.goal.n ? ' ✓' : ''}</span>` : '<b>0세트</b>'}${en.sets.length ? '' : `<div class="sub">‘+ 세트 추가’를 누를 때마다 ${has ? `<span class="num">${esc(setText0(ex, nx))}</span> 값으로 ` : ''}한 세트씩 생겨요. 먼저 ‘+ 워밍업’을 넣어도 돼요</div>`}</div>`; })() : ''}
         <div class="sets">${(() => { let c = 0; return en.sets.map((s, si) => setRow(ex, s, ei, si, s.wu ? 0 : ++c, ckOn)).join(''); })()}</div>
+        ${ex.type !== 'c' && en.sets.some(x => !x.wu && A.validSet(ex, x)) ? `<div class="feel" role="group" aria-label="${esc(ex.name)} 오늘 느낌"><span class="sub">오늘 느낌</span>${[['easy', '쉬웠어요'], ['ok', '적당'], ['hard', '힘들었어요']].map(([v, t]) => `<button class="chip" data-feel="${ei}:${v}" aria-pressed="${en.feel === v}">${t}</button>`).join('')}</div>` : ''}
         <div class="row"><button class="btn sm" data-addset="${ei}">+ 세트 추가</button>${ex.type === 'c' ? '' : `<button class="btn sm ghost" data-wuone="${ei}">+ 워밍업</button><button class="btn sm ${en.pain && en.pain.length ? 'painon' : 'ghost'}" data-pain="${ei}">${en.pain && en.pain.length ? `통증: ${esc(en.pain.join(', '))}` : '통증 표시'}</button>`}</div>
       </article>`;
     }).join('') : `<div class="card empty">${isToday ? '오늘' : '이 날'} 기록이 없어요.<br>아래 버튼으로 종목을 추가하세요.</div>`}
     <button class="btn primary wide" id="addEx">+ 종목 추가</button>
-    ${d.entries.length ? '<p class="sub" style="text-align:center">입력하면 바로 저장돼요. 횟수(시간)를 적은 세트만 계산해요.<br>‘+ 워밍업’이나 세트 번호를 누르면 워밍업(W) 세트가 되고, 계산에서 빠져요.</p>' : ''}
+    ${d.entries.length ? '<p class="sub" style="text-align:center">입력하면 바로 저장돼요. 횟수(시간)를 적은 세트만 계산해요.<br>‘+ 워밍업’이나 세트 번호를 누르면 워밍업(W) 세트가 되고, 계산에서 빠져요.<br>세트는 마지막에 2–3회 더 할 수 있을 때 멈추면 충분해요(‘적당’). 끝까지 갈 필요는 없어요.</p>' : ''}
     <div id="rDiff"></div>
     <button class="fab" id="fabAdd" aria-label="종목 추가" title="종목 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
   drawDiff(k);
@@ -581,6 +582,13 @@ function renderLog(){
     delete store.state.workouts[k].sample; store.save(); renderLog(); toast(s.wu ? '워밍업 세트로 표시했어요. 계산에서 빠져요' : '본 세트로 바꿨어요');
   });
   $$('[data-pain]').forEach(b => b.onclick = () => openPain(k, +b.dataset.pain));
+  // 오늘 느낌: 다음번 제안에 써요 (쉬웠어요 → 한 단계 빨리, 힘들었어요 → 그대로). 다시 누르면 지워요
+  $$('[data-feel]').forEach(b => b.onclick = () => {
+    const [ei, v] = b.dataset.feel.split(':'), en = store.day(k).entries[+ei];
+    if (en.feel === v) delete en.feel; else en.feel = v;
+    store.save(); renderLog();
+    if (en.feel) toast({easy:'다음번에 한 단계 올려서 제안할게요', ok:'지금 속도대로 올려요', hard:'다음번엔 올리지 않고 그대로 제안할게요'}[en.feel]);
+  });
   const rsv = $('#rSave'); if (rsv) rsv.onclick = () => saveDayAsRoutine(k);
   $$('[data-info]').forEach(b => b.onclick = () => openExDetail(b.dataset.info, {inLog:true}));
   $$('[data-mv]').forEach(b => b.onclick = () => {
@@ -679,7 +687,9 @@ function openPicker(opt = {}){
 /* ================= 제안 · 추천 ================= */
 // 목표별 횟수 범위 (이중 진행법: 범위 위쪽을 모든 세트에서 채우면 무게를 올리고, 아니면 횟수를 늘림)
 const REPS = {starter:[8, 12], hypertrophy:[8, 12], strength:[4, 6], balance:[8, 12], diet:[12, 15]};
-const repRange = () => REPS[store.state.settings.goal] || REPS.hypertrophy;
+// 관절 아끼기(가볍게 많이): 가벼운 무게로 15~20회. 충분히 힘들게 하면 근육 효과는 무거운 무게와 비슷해요 (ACSM 2026)
+const lightOn = () => !!store.state.settings.light && store.state.settings.goal !== 'strength';
+const repRange = () => lightOn() ? [15, 20] : REPS[store.state.settings.goal] || REPS.hypertrophy;
 const stepOf = ex => ex.equip.includes('db') || ex.equip.includes('kb') ? 2 : ex.equip.includes('bb') ? 2.5 : 5;
 const MAXW = {db:30};
 // 세트 한 줄 글자
@@ -747,12 +757,13 @@ function deloadCard(){
 // 운동 단계: [종목, 다음 단계로 넘어가는 횟수(버티기는 초)]
 // 맨몸이면 모든 세트를 그만큼 하면, 덤벨을 들면 가장 무거운 덤벨로 목표 횟수를 채우면 다음 단계
 const LADDERS = [
-  [['knee_pushup', 20], ['incline_pushup', 20], ['pushup', 20], ['decline_pushup', 20], ['archer_pushup', 12]],
+  [['wall_pushup', 25], ['knee_pushup', 20], ['incline_pushup', 20], ['pushup', 20], ['decline_pushup', 20], ['archer_pushup', 12]],
   [['pike_pushup', 15], ['handstand_pushup', 10]],
   [['inverted_row', 15], ['negative_pullup', 8], ['band_pullup', 12], ['pullup', 12]],
   [['bench_dips', 20], ['dips_tri', 12]],
-  [['hip_bridge', 25], ['elevated_bridge', 20], ['single_leg_bridge', 15]],
-  [['bw_squat', 25], ['split_squat', 15], ['bulgarian_split', 12]],
+  [['hip_bridge', 25], ['bridge_march', 20], ['elevated_bridge', 20], ['single_leg_bridge', 15]],
+  [['chair_squat', 20], ['bw_squat', 25], ['split_squat', 15], ['bulgarian_split', 12]],
+  [['knee_side_plank', 45], ['side_plank', 60]],
   [['standing_calf', 25], ['single_calf', 15]],
   [['db_rdl', 12], ['single_leg_rdl', 12]],
   [['reverse_lunge', 12], ['deficit_reverse_lunge', 12]],
@@ -762,7 +773,7 @@ const LADDERS = [
 ];
 // 추천에서 조심할 종목: 힘줄·관절 부담이 큰 어려운 동작은 해 본 적이 있을 때만 추천해요 (직접 고르는 건 돼요).
 // 운동 단계(LADDERS)는 해 본 가장 높은 단계까지만 추천하고, 다음 단계는 "다음 단계로 바꾸기" 제안으로만 올라가요.
-const HARD = new Set(['archer_pushup', 'clap_pushup', 'handstand_pushup', 'l_sit', 'toes_to_bar', 'jump_squat', 'pistol_squat', 'sissy_squat', 'nordic_curl', 'box_jump', 'db_snatch', 'power_clean', 'copenhagen_plank']);
+const HARD = new Set(['archer_pushup', 'clap_pushup', 'handstand_pushup', 'l_sit', 'toes_to_bar', 'jump_squat', 'pistol_squat', 'sissy_squat', 'nordic_curl', 'box_jump', 'db_snatch', 'power_clean', 'copenhagen_plank', 'cossack_squat']);
 function safeToRec(e, done){
   if (done.has(e.id)) return true;
   if (HARD.has(e.id)) return false;
@@ -900,14 +911,22 @@ function suggestNext(ex, last, nOver){
     else s1 = {t:Math.min(...ss.map(x => +x.t || 0))};
     return {sets:Array.from({length:m}, () => ({...s1})), text:sugText(ex, s1, m), why:`쉬어가는 주예요. 무게와 횟수는 지난번 그대로, 세트만 ${ss.length}세트 → ${m}세트로 줄여요`};
   }
-  if (ex.type === 'wr' && !Math.max(...ss.map(x => +x.w || 0))) return repSuggest(ex, ss, n);
+  // 3) 지난번 '힘들었어요': 올리지 않고 그대로 (편해질 때까지)
+  if (last.feel === 'hard'){
+    let s1;
+    if (ex.type === 'wr'){ const w = Math.max(...ss.map(x => +x.w || 0)); s1 = {w, r:Math.min(...ss.filter(x => (+x.w || 0) === w).map(x => +x.r || 0))}; }
+    else if (ex.type === 'r'){ const w = Math.max(...ss.map(x => +x.w || 0)); s1 = {r:Math.min(...ss.map(x => +x.r || 0))}; if (w) s1.w = w; }
+    else s1 = {t:Math.min(...ss.map(x => +x.t || 0))};
+    return {sets:Array.from({length:n}, () => ({...s1})), text:sugText(ex, s1, n), why:'지난번 ‘힘들었어요’를 골랐어요. 올리지 않고 그대로 해요. 편하게 되면 ‘적당’이나 ‘쉬웠어요’를 골라 주세요'};
+  }
+  if (ex.type === 'wr' && !Math.max(...ss.map(x => +x.w || 0))) return repSuggest(ex, ss, n, last.feel);
   if (ex.type === 'wr'){
     const topW = x => Math.max(...x.map(z => +z.w || 0));
     const minAt = (x, w) => Math.min(...x.filter(z => (+z.w || 0) === w).map(z => +z.r || 0));
     const w = topW(ss), minR = minAt(ss, w), step = stepOf(ex);
     const nw = Math.round((w + step) * 10) / 10, cap = ex.equip.includes('db') ? MAXW.db : Infinity;
     // 가벼운 무게는 한 단계가 크게 느껴져요(15% 넘게 늘어남) → 횟수를 3회 더 채운 뒤에 올림
-    const big = w > 0 && step / w > .15, target = big ? hi + 3 : hi;
+    const big = !lightOn() && w > 0 && step / w > .15, target = big ? hi + 3 : hi;
     // 여유있게(기본): 같은 무게로 2번 연속 + 그 무게를 2주 이상 써야 올림
     // 보통: 2번 연속 (종목 처음 4번은 1번) / 빠르게: 1번
     const hist = sessionsUpTo(ex, last.key), mode = store.state.settings.prog || 'slow';
@@ -917,7 +936,21 @@ function suggestNext(ex, last, nOver){
     for (const x of hist){ if (topW(x) === w) since = x.k; else break; }
     const days = Math.round((parseKey(dayKey(ui.logDate)) - parseKey(since)) / 864e5), minDays = mode === 'slow' ? 14 : 0;
     // 무게 찾기: 모든 세트를 목표보다 3회 넘게 했다면 지금 무게가 가볍다는 뜻 → 기다리지 않고 바로 올림
-    const easyR = hi + 3, easyTip = ` 쉬우면 모든 세트 ${easyR}회 이상 해 보세요. 되면 바로 올려요`;
+    const easyR = hi + 3, easyTip = ` 쉬우면 모든 세트 ${easyR}회 이상 해 보거나 ‘쉬웠어요’를 골라 주세요. 다음번에 바로 올려요`;
+    // 가볍게 많이로 바꾼 직후: 지난 무게로는 15회가 안 되니 무게를 낮춰서 시작
+    if (lightOn() && w > 0 && minR < lo - 3){
+      const lw = Math.max(step, Math.floor(w * (1 + minR / 30) / (1 + lo / 30) / step) * step);
+      const lr = Math.round(lw * 10) / 10;
+      return {sets:Array.from({length:n}, () => ({w:lr, r:lo})), text:`${lr}kg × ${lo}회 · ${n}세트`,
+        why:`‘관절 아끼기’를 켜서 ${w}kg × ${minR}회 대신 가벼운 무게로 ${lo}–${hi}회를 해요. 마지막에 2–3회 더 할 수 있을 정도면 근육 효과는 비슷해요`};
+    }
+    // 지난번 '쉬웠어요': 목표 횟수를 채웠으면 기다리지 않고 한 단계 올림 (통증 표시가 없을 때만, 위에서 걸러짐)
+    if (last.feel === 'easy' && w > 0 && nw <= cap && minR >= lo)
+      return {sets:Array.from({length:n}, () => ({w:nw, r:lo})), text:`${nw}kg × ${lo}회 · ${n}세트`,
+        why:`지난번 ${w}kg × ${minR}회가 ‘쉬웠어요’라서 기다리지 않고 ${step}kg 올려요. 무거우면 ‘힘들었어요’를 골라 주세요`, up:true};
+    if (last.feel === 'easy' && w > 0 && minR < lo)
+      return {sets:Array.from({length:n}, () => ({w, r:lo})), text:`${w}kg × ${lo}회 · ${n}세트`,
+        why:`지난번이 ‘쉬웠어요’라서 횟수를 ${lo}회로 올려요`};
     if (w > 0 && nw <= cap && minR >= easyR)
       return {sets:Array.from({length:n}, () => ({w:nw, r:lo})), text:`${nw}kg × ${lo}회 · ${n}세트`,
         why:`${w}kg로 모든 세트 ${minR}회를 했어요. 아직 가벼운 무게라 기다리지 않고 ${step}kg 올려요`, up:true};
@@ -943,10 +976,10 @@ function suggestNext(ex, last, nOver){
     return {sets:Array.from({length:n}, () => ({w, r})), text:`${w}kg × ${r}회 · ${n}세트`,
       why:big ? `가벼운 무게라 모든 세트 ${target}회를 한 번 채우면 바로 올려요` : `같은 무게로 모든 세트 ${target}회를 ${need > 1 ? '2번 연속 ' : ''}채우면 무게를 올려요.${easyTip}`};
   }
-  if (ex.type === 'r') return repSuggest(ex, ss, n);
-  return timeSuggest(ex, ss, n);
+  if (ex.type === 'r') return repSuggest(ex, ss, n, last.feel);
+  return timeSuggest(ex, ss, n, last.feel);
 }
-function repSuggest(ex, ss, n){
+function repSuggest(ex, ss, n, feel){
   const [lo] = repRange();
   {
     const minR = Math.min(...ss.map(x => +x.r || 0)), w = ex.type === 'wr' ? 0 : Math.max(...ss.map(x => +x.w || 0));
@@ -963,25 +996,25 @@ function repSuggest(ex, ss, n){
           why:`마지막 단계까지 왔어요. 집에서는 덤벨(2kg)을 들고 ${lo}회부터, 사무실에서는 내려갈 때 3초로 천천히 해 보세요`}
         : {sets:Array.from({length:n}, () => ({r:lo, w:2})), text:`+2kg × ${lo}회 · ${n}세트`,
           why:`마지막 단계까지 왔어요. 가방에 덤벨(2kg)을 넣고 ${lo}회부터 해 보세요`};
-      const r = Math.min(minR + (minR >= 15 ? 2 : 1), L.up);
+      const r = Math.min(minR + (feel === 'easy' ? 3 : minR >= 15 ? 2 : 1), L.up);
       const easier = minR <= 2 && L.prev ? ` 아직 어렵다면 쉬운 단계인 ${exById(L.prev[0]).name}을(를) 섞어 보세요.` : '';
       return {sets:Array.from({length:n}, () => ({r})), text:`${r}회 · ${n}세트`,
         why:`모든 세트 ${L.up}회를 채우면 ${L.next ? `다음 단계 ${exById(L.next[0]).name}(으)로 넘어가요` : '무게를 더해요'} (${L.pos + 1}/${L.len}단계).${easier}`};
     }
-    const r = minR + (minR >= 15 ? 2 : 1);
+    const r = minR + (feel === 'easy' ? 3 : minR >= 15 ? 2 : 1);
     return {sets:Array.from({length:n}, () => w ? {r, w} : {r}), text:`${w ? `+${w}kg × ` : ''}${r}회 · ${n}세트`,
-      why:minR >= 20 ? '20회를 넘었어요. 맨 위에서 2초 멈추고 3초에 걸쳐 내려오면 같은 횟수도 훨씬 힘들어요. 집에서는 무게를 더해도 좋아요' : '모든 세트를 지난번보다 1회씩 더 해요'};
+      why:feel === 'easy' ? '지난번이 ‘쉬웠어요’라서 3회씩 더 해요' : minR >= 20 ? '20회를 넘었어요. 맨 위에서 2초 멈추고 3초에 걸쳐 내려오면 같은 횟수도 훨씬 힘들어요. 집에서는 무게를 더해도 좋아요' : '모든 세트를 지난번보다 1회씩 더 해요'};
   }
 }
-function timeSuggest(ex, ss, n){
+function timeSuggest(ex, ss, n, feel){
   const minT = Math.min(...ss.map(x => +x.t || 0)), L = ladderOf(ex.id);
   if (L && L.next && minT >= L.up){
     const nx = exById(L.next[0]), t0 = Math.max(10, Math.round(L.next[1] * .4));
     return {sets:Array.from({length:n}, () => ({t:t0})), text:`${nx.name} ${t0}초 · ${n}세트`, swap:nx.id,
       why:`모든 세트 ${L.up}초 이상 버텼어요. 다음 단계(${L.pos + 2}/${L.len})인 ${nx.name}(으)로 바꿔 보세요`};
   }
-  const t = minT + 5;
-  return {sets:Array.from({length:n}, () => ({t})), text:`${t}초 · ${n}세트`, why:'버티는 시간을 5초씩 늘려요'};
+  const t = minT + (feel === 'easy' ? 10 : 5);
+  return {sets:Array.from({length:n}, () => ({t})), text:`${t}초 · ${n}세트`, why:feel === 'easy' ? '지난번이 ‘쉬웠어요’라서 10초 늘려요' : '버티는 시간을 5초씩 늘려요'};
 }
 function weekNeed(k){
   const d = parseKey(k), st = weekStart(d), res = A.compute(store.state, exById, st, addDays(st, 6));
@@ -1058,7 +1091,9 @@ function buildRecommend(k){
   // 가중치: 이번 주 안 한 근육 ×2, 한 달 평균이 권장의 절반도 안 되는 근육 ×1.5
   const unused = g => mode === 'week' && need[g] > 0 && !(wn.sets[g] > 0);
   const thin = g => mo.long && mo.need(g) >= A.groupRange(S, g, 1)[0] * .5;
-  const wt = g => (unused(g) ? 2 : 1) * (thin(g) ? 1.5 : 1);
+  // 근육마다 주 2번 이상 (ACSM 2026): 이번 주 한 번만 쓴 근육을 조금 더 먼저
+  const hits = weekHits(k), once = g => mode === 'week' && need[g] > 0 && hits[g] === 1;
+  const wt = g => (unused(g) ? 2 : 1) * (thin(g) ? 1.5 : 1) * (once(g) ? 1.3 : 1);
   const tired = new Set();
   [1, 2].forEach(i => {
     const d = store.state.workouts[dayKey(addDays(parseKey(k), -i))]; if (!d) return;
@@ -1097,7 +1132,7 @@ function buildRecommend(k){
     if (picks.length && total + P.sec > budget * 1.1){ skip.add(best); continue; }
     const lack = best.primary.filter(g => need[g] > 0).sort((a, b) => need[b] * wt(b) - need[a] * wt(a));
     const why = mode === 'light' ? '가볍게 유지' : lack.slice(0, 2).map(g => mode === 'month' ? `${groupName(g)} 이번 달 부족`
-      : thin(g) ? `${groupName(g)} 이번 달 거의 안 함` : wn.sets[g] > 0 ? `${groupName(g)} ${A.fmtSets(wn.sets[g])}/${A.groupRange(S, g, 1)[0]}` : `${groupName(g)} 이번 주 안 함`).join(', ');
+      : thin(g) ? `${groupName(g)} 이번 달 거의 안 함` : wn.sets[g] > 0 ? `${groupName(g)} ${A.fmtSets(wn.sets[g])}/${A.groupRange(S, g, 1)[0]}${hits[g] === 1 ? ' · 이번 주 1번' : ''}` : `${groupName(g)} 이번 주 안 함`).join(', ');
     picks.push({ex:best, ...P, why, lack});
     total += P.sec;
     best.primary.forEach(g => usedPrimary.add(g));
@@ -1106,16 +1141,27 @@ function buildRecommend(k){
   }
   picks.sort((a, b) => (b.ex.primary.length + b.ex.secondary.length) - (a.ex.primary.length + a.ex.secondary.length));
   const lackG = [...new Set(picks.flatMap(p => p.lack))];
-  return {picks, total, budget, mode, lackG, tired:[...tired].filter(g => GROUPS[g].core)};
+  return {picks, total, budget, mode, lackG, tired:[...tired].filter(g => GROUPS[g].core), once:[...new Set(picks.flatMap(p => p.lack))].filter(once)};
 }
 // 추천 이유 한 줄
+// 이번 주(오늘 전까지) 근육마다 운동한 날 수
+function weekHits(k){
+  const st = dayKey(weekStart(parseKey(k))), out = {};
+  Object.keys(store.state.workouts).filter(d => d >= st && d < k).forEach(d => {
+    const gs = new Set();
+    store.state.workouts[d].entries.forEach(e => { const ex = exById(e.ex); if (ex && ex.type !== 'c' && e.sets.some(x => !x.wu && A.validSet(ex, x))) ex.primary.forEach(g => gs.add(g)); });
+    gs.forEach(g => out[g] = (out[g] || 0) + 1);
+  });
+  return out;
+}
 function recReason(R){
   const tr = [...new Set(R.tired.map(g => regionName(GROUPS[g].r)))];
   const lr = [...new Set(R.lackG.map(g => regionName(GROUPS[g].r)))].filter(x => !tr.includes(x)).slice(0, 3);
   const head = R.mode === 'light' ? '이번 주·이번 달 권장량을 다 채워서, 과하지 않게 가볍게 골랐어요.'
     : R.mode === 'month' ? `이번 주는 다 채웠어요. 최근 한 달 동안 덜 한 ${lr.join('·')} 쪽 위주로 골랐어요.`
     : lr.length ? `이번 주에 ${lr.join('·')} 쪽이 부족해요.` : '';
-  return `${head}${tr.length ? ` 최근 2일 많이 쓴 ${tr.join('·')} 쪽은 쉬게 했어요.` : ''}${atOffice() ? ' 의자는 바퀴 없는 것을 벽에 붙여서 써요.' : ''}`;
+  const on = [...new Set((R.once || []).map(g => regionName(GROUPS[g].r)))].filter(x => !tr.includes(x)).slice(0, 2);
+  return `${head}${on.length ? ` ${on.join('·')} 쪽은 이번 주 1번 했어요. 근육마다 주 2번 나눠 하면 좋아요.` : ''}${tr.length ? ` 최근 2일 많이 쓴 ${tr.join('·')} 쪽은 쉬게 했어요.` : ''}${atOffice() ? ' 의자는 바퀴 없는 것을 벽에 붙여서 써요.' : ''}`;
 }
 const minSeg = () => `<div class="seg" role="group" aria-label="운동 시간">${[15, 20, 30].map(m => `<button data-rmin="${m}" aria-pressed="${(store.state.settings.recMin || 20) === m}">${m}분</button>`).join('')}</div>`;
 function bindMin(root, after){
@@ -1691,9 +1737,14 @@ function renderSet(){
          ['safe', '보통', '같은 무게로 2번 연속 목표 횟수를 채우면 올려요. 종목을 처음 4번 할 때는 1번만 채워도 올려요.'],
          ['fast', '빠르게', '목표 횟수를 1번 채우면 바로 올려요. 운동을 막 시작해 금방 느는 시기에 맞아요.']].map(([k, n, d]) => `<label class="check"><input type="radio" name="prog" value="${k}" ${(s.prog || 'slow') === k ? 'checked' : ''}><span><b style="font-weight:500">${n}</b><br><span class="sub">${d}</span></span></label>`).join('')}
       <p class="sub">내 무게를 아직 모를 때: 모든 세트를 목표보다 3회 더 할 수 있으면 무게가 가볍다는 뜻이라, 속도 설정과 상관없이 다음번에 바로 올려요. 무거워질수록 위 규칙대로 천천히 올라가요.</p>
+      <p class="sub">기록 화면에서 종목마다 ‘쉬웠어요’를 고르면 기다리지 않고 한 단계 올리고, ‘힘들었어요’를 고르면 올리지 않아요. 통증 표시가 있으면 느낌과 상관없이 올리지 않아요.</p>
+    </section>
+    <section class="card stack"><h2>관절 아끼기</h2>
+      <label class="check"><input type="checkbox" id="sLight" ${s.light ? 'checked' : ''}><span><b style="font-weight:500">가볍게 많이</b> <span class="num sub">15–20회</span><br><span class="sub">무거운 무게 대신 가벼운 무게로 횟수를 늘려요. 마지막에 2–3회 더 할 수 있을 정도로 힘들게 하면 근육이 크는 효과는 비슷해요(무게 30~100% 모두). 힘줄·관절이 예민하거나 덤벨이 최대 무게일 때 좋아요. ‘근력 향상’ 목표에는 쓰지 않아요.</span></span></label>
     </section>
     <section class="card stack"><h2>쉬는 시간 타이머</h2>
       <label class="check"><input type="checkbox" id="sRest" ${s.restAuto === false ? '' : 'checked'}><span>오늘 기록에서 세트의 횟수(시간)를 적으면 자동으로 시작</span></label>
+      <label class="check"><input type="checkbox" id="sRestShort" ${s.restShort ? 'checked' : ''}><span><b style="font-weight:500">짧게 쉬기</b><br><span class="sub">시간이 없는 날용. 쉬는 시간을 약 1/3 줄이고(최소 30초) 추천 운동 시간도 그만큼 짧게 잡아요. 근력은 1분 미만·이상 쉬어도 효과 차이가 없었어요. 다음 세트 횟수가 많이 떨어지면 꺼 주세요.</span></span></label>
       <p class="sub" style="line-height:1.6">기본 쉬는 시간: 여러 관절을 쓰는 큰 운동(스쿼트·벤치·로우·풀업 등) 2분 · 한 관절 작은 운동(컬·레이즈 등) 1분 15초 · 코어·버티기 45초 · 워밍업 세트 45초.<br>
       여기에 횟수 6회 이하 +30초, 7~9회 +15초, 15회 이상 −15초, 최근 최고 무게 근처 +15초, “여유있게” 모드 +15초를 더해요.<br>
       타이머의 −15 / +15를 누르면 그 종목은 다음부터 그만큼 바꿔서 기억해요. 세트를 연달아 빠르게 적으면(운동 후에 몰아서 적을 때) 타이머는 켜지지 않아요.</p>
@@ -1728,6 +1779,8 @@ function renderSet(){
   $$('[data-pw]').forEach(b => b.onclick = () => { s.perWeek = +b.dataset.pw; store.save(); renderSet(); toast(`집 운동 목표: 주 ${b.dataset.pw}번`); });
   $('#sDeload').onclick = () => { const wk = dayKey(weekStart(today())), on = deloadOn(wk);
     s.deload = on ? (s.deload || []).filter(x => x !== wk) : [...(s.deload || []), wk]; store.save(); renderSet(); toast(on ? '쉬어가는 주를 취소했어요' : '이번 주는 쉬어가는 주예요'); };
+  $('#sLight').onchange = e => { s.light = e.target.checked; store.save(); toast(e.target.checked ? '가벼운 무게로 15–20회를 제안할게요' : '원래 횟수 범위로 제안할게요'); };
+  $('#sRestShort').onchange = e => { s.restShort = e.target.checked; store.save(); toast(e.target.checked ? '쉬는 시간을 짧게 잡을게요' : '쉬는 시간을 원래대로 잡을게요'); };
   $('#sRest').onchange = e => { s.restAuto = e.target.checked; store.save(); toast(e.target.checked ? '쉬는 시간 타이머를 켰어요' : '쉬는 시간 타이머를 껐어요'); };
   { const rr = $('#sRestReset'); if (rr) rr.onclick = () => { delete s.rest; store.save(); renderSet(); toast('쉬는 시간을 기본값으로 되돌렸어요'); }; }
   $$('input[name=prog]').forEach(r => r.onchange = () => { s.prog = r.value; store.save(); toast({slow:'무게를 여유있게 올려요', safe:'무게를 보통 속도로 올려요', fast:'무게를 빠르게 올려요'}[r.value]); });

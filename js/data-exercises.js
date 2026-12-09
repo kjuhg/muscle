@@ -7,6 +7,7 @@ import {CODES, MACROS, GROUPS} from './data-muscles.js';
 const RAW = `
 pushup|푸시업|r|bw|PEC|df TRI sa
 knee_pushup|무릎 푸시업|r|bw|PEC|df TRI
+wall_pushup|벽 푸시업|r|bw|PEC|df TRI
 incline_pushup|인클라인 푸시업|r|bw|pl|df TRI
 decline_pushup|디클라인 푸시업|r|bw|pu|df TRI
 wide_pushup|와이드 푸시업|r|bw|PEC|df tlt
@@ -55,6 +56,8 @@ y_raise|Y 레이즈|wr|db|tl|dr tm
 reverse_snow_angel|리버스 스노우 엔젤|r|bw|tl rh dr|tm
 superman|슈퍼맨|r|bw|es|gx
 bird_dog|버드독|r|bw|es ta|gx
+table_row|테이블 로우|r|bw|LAT rh tm|bi br dr
+prone_ytw|엎드려 Y·T·W 레이즈|r|bw|tl tm rh|dr rc es
 band_row|밴드 로우|r|band|tm rh LAT|bi
 band_pulldown|밴드 랫풀다운|r|band|LAT|bi
 bb_row|바벨 로우|wr|bb|LAT tm rh|bi dr es
@@ -137,6 +140,11 @@ mountain_climber|마운틴 클라이머|r|bw|ra hf|df QUAD
 dead_bug|데드버그|r|bw|ta ra|hf
 plank|플랭크|t|bw|ta ra|ob df
 side_plank|사이드 플랭크|t|bw|ob|ta gm
+knee_side_plank|무릎 사이드 플랭크|t|bw|ob|ta gm
+reverse_plank|리버스 플랭크|t|bw|gx HAM es|dr TRI ta
+bear_hold|베어 플랭크|t|bw|ta ra|df QUAD
+plank_shoulder_tap|플랭크 숄더 탭|r|bw|ta ob|df ra sa
+plank_up_down|업다운 플랭크|r|bw|TRI ta|df PEC ra
 hollow_hold|할로우 홀드|t|bw|ra ta|hf
 l_sit|L싯|t|bw|ra hf|TRI
 hanging_knee_raise|행잉 니 레이즈|r|pb|ra hf|ff
@@ -154,6 +162,8 @@ jump_squat|점프 스쿼트|r|bw|QUAD gx|CALF
 pistol_squat|피스톨 스쿼트|r|bw|QUAD gx|ad CALF
 sissy_squat|시시 스쿼트|r|bw|QUAD|ra
 wall_sit|월싯|t|bw|QUAD|gx
+chair_squat|의자 스쿼트|r|bw|QUAD gx|ad HAM
+cossack_squat|코사크 스쿼트|r|bw|ad QUAD gx|hm
 goblet_squat|고블릿 스쿼트|wr|db|QUAD gx|ad ra
 db_squat|덤벨 스쿼트|wr|db|QUAD gx|ad HAM
 sumo_squat|덤벨 스모 스쿼트|wr|db|ad gx|QUAD
@@ -176,11 +186,14 @@ single_leg_rdl|싱글 레그 루마니안 데드리프트|wr|db|HAM gx|gm es
 db_deadlift|덤벨 데드리프트|wr|db|gx HAM es|vg ff tu
 hip_bridge|힙 브릿지|r|bw|gx|HAM
 single_leg_bridge|싱글 레그 힙 브릿지|r|bw|gx|HAM gm
+bridge_march|브릿지 마치|r|bw|gx HAM|ta hf
+frog_pump|프로그 펌프|r|bw|gx|gm ad
 db_hip_thrust|덤벨 힙 쓰러스트|wr|db,bench/step|gx|HAM ad
 donkey_kick|덩키 킥|r|bw|gx|HAM
 fire_hydrant|파이어 하이드런트|r|bw|gm hr|gx
 clamshell|클램쉘|r|bw|gm hr|
 side_leg_raise|사이드 레그 레이즈|r|bw|gm|hr
+side_lying_adduction|옆으로 누워 안쪽 다리 들기|r|bw|ad|
 copenhagen_plank|코펜하겐 플랭크|t|bw,bench/step|ad ob|
 nordic_curl|노르딕 컬|r|bw|HAM|ga
 slider_leg_curl|슬라이더 레그 컬|r|bw|HAM|gx ga
