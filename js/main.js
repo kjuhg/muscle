@@ -498,11 +498,11 @@ function renderLog(){
         ${last ? `<div class="prev">지난 기록 ${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(ex, s))).join(' · ')}</div>` : ''}
         ${suggestBox(ex, sl, k, ei, en.sets.filter(s => !s.wu).length, en, d.entries.slice(0, ei))}
         <div class="sets">${(() => { let c = 0; return en.sets.map((s, si) => setRow(ex, s, ei, si, s.wu ? 0 : ++c, ckOn)).join(''); })()}</div>
-        <div class="row"><button class="btn sm" data-addset="${ei}">+ 세트 추가</button>${ex.type === 'c' ? '' : `<button class="btn sm ${en.pain && en.pain.length ? 'painon' : 'ghost'}" data-pain="${ei}">${en.pain && en.pain.length ? `통증: ${esc(en.pain.join(', '))}` : '통증 표시'}</button>`}</div>
+        <div class="row"><button class="btn sm" data-addset="${ei}">+ 세트 추가</button>${ex.type === 'c' ? '' : `<button class="btn sm ghost" data-wuone="${ei}">+ 워밍업</button><button class="btn sm ${en.pain && en.pain.length ? 'painon' : 'ghost'}" data-pain="${ei}">${en.pain && en.pain.length ? `통증: ${esc(en.pain.join(', '))}` : '통증 표시'}</button>`}</div>
       </article>`;
     }).join('') : `<div class="card empty">${isToday ? '오늘' : '이 날'} 기록이 없어요.<br>아래 버튼으로 종목을 추가하세요.</div>`}
     <button class="btn primary wide" id="addEx">+ 종목 추가</button>
-    ${d.entries.length ? '<p class="sub" style="text-align:center">입력하면 바로 저장돼요. 횟수(시간)를 적은 세트만 계산해요.<br>세트 번호를 누르면 워밍업(W)으로 바뀌고, 워밍업은 계산에서 빠져요.</p>' : ''}
+    ${d.entries.length ? '<p class="sub" style="text-align:center">입력하면 바로 저장돼요. 횟수(시간)를 적은 세트만 계산해요.<br>‘+ 워밍업’이나 세트 번호를 누르면 워밍업(W) 세트가 되고, 계산에서 빠져요.</p>' : ''}
     <div id="rDiff"></div>
     <button class="fab" id="fabAdd" aria-label="종목 추가" title="종목 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
   drawDiff(k);
@@ -542,6 +542,20 @@ function renderLog(){
     const wu = warmupFor(ex, suggestNext(ex, sugLast(ex, k), en.sets.filter(s => !s.wu).length), en, d0.entries.slice(0, ei));
     if (!wu) return;
     en.sets.unshift(...store.clone(wu.sets)); delete store.state.workouts[k].sample; store.save(); renderLog(); toast('워밍업 세트를 넣었어요. 근육 계산에는 안 들어가요');
+  });
+  // 가벼운 워밍업 세트 1개 넣기 (본 세트의 절반 정도). 하루에 나눠 할 때도 매번 넣을 수 있게
+  $$('[data-wuone]').forEach(b => b.onclick = () => {
+    const en = store.day(k).entries[+b.dataset.wuone], ex = exById(en.ex), filled = x => +x.w || +x.r || +x.t;
+    const sg = suggestNext(ex, sugLast(ex, k)), ref = [...en.sets].reverse().find(x => !x.wu && filled(x)) || (sg && sg.sets[0]) || {};
+    const st = stepOf(ex), w = {wu:true};
+    if (ex.type === 'wr'){ const kg = +ref.w || 0; if (kg) w.w = Math.max(Math.min(st, kg), Math.round(Math.floor(kg * .5 / st + 1e-9) * st * 10) / 10); w.r = 10; }
+    else if (ex.type === 'r') w.r = Math.max(3, Math.round((+ref.r || 10) * .5));
+    else w.t = Math.max(10, Math.round((+ref.t || 30) * .5));
+    // 넣는 자리: 끝낸(✓) 세트가 있으면 다음 할 세트 앞, 아니면 빈 세트 앞, 둘 다 없으면 맨 앞
+    const anyDone = en.sets.some(x => x.done);
+    let at = en.sets.findIndex(x => !x.wu && !x.done && (anyDone || !filled(x)));
+    if (at < 0) at = anyDone ? en.sets.length : 0;
+    en.sets.splice(at, 0, w); delete store.state.workouts[k].sample; store.save(); renderLog(); toast('가벼운 워밍업 세트를 넣었어요. 계산에서 빠져요');
   });
   $$('[data-wu]').forEach(b => b.onclick = () => {
     const [ei, si] = b.dataset.wu.split(':').map(Number), s = store.day(k).entries[ei].sets[si];
@@ -593,7 +607,7 @@ function renderLog(){
   }));
   $$('[data-addset]').forEach(b => b.onclick = () => {
     const en = store.day(k).entries[+b.dataset.addset];
-    const c = {...(en.sets[en.sets.length - 1] || {})}; delete c.wu; delete c.done; en.sets.push(c); store.save(); renderLog();
+    const c = {...([...en.sets].reverse().find(x => !x.wu) || en.sets[en.sets.length - 1] || {})}; delete c.wu; delete c.done; en.sets.push(c); store.save(); renderLog();
     const rows = $$(`[data-e="${b.dataset.addset}"]`); if (rows.length) rows[rows.length - 1].focus();
   });
   $$('[data-del]').forEach(b => b.onclick = () => {
@@ -729,6 +743,18 @@ const LADDERS = [
   [['slider_leg_curl', 15], ['nordic_curl', 8]],
   [['reverse_crunch', 20], ['leg_raise', 20], ['hanging_knee_raise', 15], ['hanging_leg_raise', 12], ['toes_to_bar', 10]],
 ];
+// 추천에서 조심할 종목: 힘줄·관절 부담이 큰 어려운 동작은 해 본 적이 있을 때만 추천해요 (직접 고르는 건 돼요).
+// 운동 단계(LADDERS)는 해 본 가장 높은 단계까지만 추천하고, 다음 단계는 "다음 단계로 바꾸기" 제안으로만 올라가요.
+const HARD = new Set(['archer_pushup', 'clap_pushup', 'handstand_pushup', 'l_sit', 'toes_to_bar', 'jump_squat', 'pistol_squat', 'sissy_squat', 'nordic_curl', 'box_jump', 'db_snatch', 'power_clean', 'copenhagen_plank']);
+function safeToRec(e, done){
+  if (done.has(e.id)) return true;
+  if (HARD.has(e.id)) return false;
+  for (const L of LADDERS){
+    const i = L.findIndex(([x]) => x === e.id);
+    if (i > 0) return i <= Math.max(0, ...L.map(([x], j) => done.has(x) ? j : 0));
+  }
+  return true;
+}
 function ladderOf(id){
   for (const L of LADDERS){
     const steps = L.filter(([x]) => x === id || (exById(x) && owned(exById(x))));
@@ -958,6 +984,23 @@ function suggestBox(ex, last, k, ei, n, en, before){
 
 // 오늘 추천 운동: 최근 2일 쓴 근육은 쉬고, 이번 주(→ 다 채웠으면 이번 달) 모자란 근육 위주로, 목표 시간 안에 들어가게 고르기
 let recSeed = 0;
+// "다른 조합"을 누르면 바로 앞 두 조합에 나온 종목은 덜 고르게 (같은 날·같은 장소 안에서).
+// 두 조합만 피해서, 계속 누르면 부족한 근육에 잘 맞는 종목으로 다시 돌아와요
+let recAvoid = {key:'', hist:[], ids:new Set()};
+const recKey = k => `${k}|${atOffice() ? 'o' : 'h'}`;
+// 다른 조합: 지금 종목을 피해서 다시 고르고, 바꿀 종목이 없으면 그렇다고 알려 줘요
+function nextCombo(k, after){
+  const before = buildRecommend(k).picks.map(p => p.ex.id);
+  if (recAvoid.key !== recKey(k)) recAvoid = {key:recKey(k), hist:[], ids:new Set()};
+  recAvoid.hist = [...recAvoid.hist, before].slice(-2);
+  recAvoid.ids = new Set(recAvoid.hist.flat());
+  recSeed++;
+  const now = buildRecommend(k).picks.map(p => p.ex.id);
+  after();
+  const same = now.filter(id => before.includes(id)).length;
+  if (same === now.length) toast('지금 장소·장비로 고를 수 있는 다른 종목이 없어요. 쉬어야 할 근육은 뺐어요');
+  else if (same) toast(`${now.length - same}종목을 바꿨어요. 나머지는 대신할 종목이 없어요`);
+}
 // 한쪽씩 하는 종목은 한 세트가 두 배 걸려요
 const UNI = /^(db_row|db_row_wide|single_|split_squat|bulgarian|step_up|bw_step_up|band_step_up|lateral_step|db_lunge|reverse_lunge|walking_lunge|lateral_lunge|curtsy|deficit_reverse|bb_lunge|side_leg|side_plank|archer|concentration|db_lean_lateral|neck_side|cross_body)/;
 // 걸리는 시간(초): 세트 동작 + 세트 사이 쉬는 시간(타이머와 같은 값) + 종목 바꾸고 준비 1분
@@ -1008,10 +1051,11 @@ function buildRecommend(k){
   const today_ = store.state.workouts[k];
   const already = new Set(today_ ? today_.entries.map(e => e.ex) : []);
   const done = new Set(store.recentExercises(60));
-  const pool = allEx().filter(e => e.type !== 'c' && avail(e) && !already.has(e.id) && e.primary.length && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n);
+  const pool = allEx().filter(e => e.type !== 'c' && avail(e) && !already.has(e.id) && e.primary.length && safeToRec(e, done) && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n);
   const base = atOffice() || deloadOn(k) || mode === 'light' ? 2 : 3;
   const picks = [], usedPrimary = new Set(), skip = new Set();
   let total = 0, rnd = recSeed * 9301 + 49297;
+  const avoid = recAvoid.key === recKey(k) ? recAvoid.ids : new Set();
   const jitter = () => { rnd = (rnd * 9301 + 49297) % 233280; return rnd / 233280; };
   const plan = (e, n, before) => {
     const sg = suggestNext(e, sugLast(e, k));
@@ -1027,7 +1071,7 @@ function buildRecommend(k){
       if (skip.has(e) || picks.some(p => p.ex === e || (varOf(e.id) && varOf(p.ex.id) && varOf(e.id).name === varOf(p.ex.id).name)) || e.primary.some(g => usedPrimary.has(g))) return;
       let sc = e.primary.reduce((a, g) => a + (need[g] || 0) * wt(g), 0) + e.secondary.reduce((a, g) => a + (need[g] || 0) * .5 * wt(g), 0);
       if (sc <= 0) return;
-      sc = sc / Math.sqrt(e.primary.length) * (done.has(e.id) ? 1.25 : 1) * (1 + (recSeed ? jitter() * .6 : 0));
+      sc = sc / Math.sqrt(e.primary.length) * (done.has(e.id) ? 1.25 : 1) * (1 + (recSeed ? jitter() * .6 : 0)) * (avoid.has(e.id) ? .3 : 1);
       if (sc > bs){ bs = sc; best = e; }
     });
     if (!best) break;
@@ -1113,7 +1157,7 @@ function bindToday(root){
   const lg = $('#tdLog', root); if (lg) lg.onclick = () => { ui.logDate = today(); go('log'); };
   const mr = $('#tdMore', root); if (mr) mr.onclick = () => { ui.recMore = k; renderHome(); };
   if ($('[data-radd]', root)) bindPick(root, buildRecommend(k), k);
-  const ag = $('#tdAgain', root); if (ag) ag.onclick = () => { recSeed++; renderHome(); };
+  const ag = $('#tdAgain', root); if (ag) ag.onclick = () => nextCombo(k, renderHome);
   bindMin(root, renderHome);
 }
 function openRecommend(){
@@ -1125,7 +1169,7 @@ function openRecommend(){
       <div class="row"><button class="btn primary" data-radd data-all="기록에 넣기">기록에 넣기</button><button class="btn" id="recAgain">다른 조합</button></div>`
     : `<div class="card empty">${recEmpty()}</div>`}`, p => {
     bindPick(p, R, k);
-    const ag = $('#recAgain', p); if (ag) ag.onclick = () => { recSeed++; openRecommend(); };
+    const ag = $('#recAgain', p); if (ag) ag.onclick = () => nextCombo(k, openRecommend);
     bindPlace(p, openRecommend); bindMin(p, openRecommend);
   });
 }
