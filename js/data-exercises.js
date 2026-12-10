@@ -8,6 +8,7 @@ const RAW = `
 pushup|푸시업|r|bw|PEC|df TRI sa
 knee_pushup|무릎 푸시업|r|bw|PEC|df TRI
 wall_pushup|벽 푸시업|r|bw|PEC|df TRI
+pushup_plus|푸시업 플러스|r|bw|sa|PEC df
 incline_pushup|인클라인 푸시업|r|bw|pl|df TRI
 decline_pushup|디클라인 푸시업|r|bw|pu|df TRI
 wide_pushup|와이드 푸시업|r|bw|PEC|df tlt
@@ -18,6 +19,7 @@ db_floor_press|덤벨 플로어 프레스|wr|db|PEC|df TRI
 db_floor_fly|덤벨 플로어 플라이|wr|db|PEC|df
 db_squeeze_press|덤벨 스퀴즈 프레스|wr|db|PEC|TRI df
 svend_press|스벤드 프레스|wr|db|PEC|df
+db_serratus_punch|누워서 덤벨 펀치|wr|db|sa|df
 db_bench|덤벨 벤치프레스|wr|db,bench|PEC|df TRI
 db_incline_press|인클라인 덤벨 프레스|wr|db,bench|pu|df TRI
 db_decline_press|디클라인 덤벨 프레스|wr|db,bench|pl|TRI
@@ -26,6 +28,7 @@ db_incline_fly|인클라인 덤벨 플라이|wr|db,bench|pu|df
 db_pullover|덤벨 풀오버|wr|db,bench|pl LAT|tlg sa
 band_chest_press|밴드 체스트 프레스|r|band|PEC|df TRI
 band_fly|밴드 플라이|r|band|PEC|df
+band_serratus_punch|밴드 펀치|r|band|sa|df PEC
 bb_bench|바벨 벤치프레스|wr|bb,bench|PEC|df TRI
 bb_incline_bench|인클라인 바벨 벤치프레스|wr|bb,bench|pu|df TRI
 bb_decline_bench|디클라인 바벨 벤치프레스|wr|bb,bench|pl|TRI
@@ -180,7 +183,7 @@ lateral_step_up|사이드 스텝업|r|step|QUAD gm|gx ad
 step_down|스텝다운|r|step|QUAD|gm gx
 deficit_reverse_lunge|디피싯 리버스 런지|wr|db,step|QUAD gx|ad HAM
 elevated_bridge|발 올린 힙 브릿지|r|step|gx HAM|
-deficit_calf|스텝 카프 레이즈|r|step|CALF|
+deficit_calf|스텝 카프 레이즈|r|step|CALF|fib
 db_rdl|덤벨 루마니안 데드리프트|wr|db|HAM gx|es ff
 single_leg_rdl|싱글 레그 루마니안 데드리프트|wr|db|HAM gx|gm es
 db_deadlift|덤벨 데드리프트|wr|db|gx HAM es|vg ff tu
@@ -209,11 +212,13 @@ band_good_morning|밴드 굿모닝|r|band|HAM gx|es
 band_upright_row|밴드 업라이트 로우|r|band|ds tu|df
 band_front_raise|밴드 프론트 레이즈|r|band|df|ds pu
 band_overhead_ext|밴드 오버헤드 익스텐션|r|band|tlg|tlt tmd
-standing_calf|스탠딩 카프 레이즈|wr|db|ga|so
-single_calf|싱글 레그 카프 레이즈|wr|db|ga|so
+standing_calf|스탠딩 카프 레이즈|wr|db|ga|so fib
+single_calf|싱글 레그 카프 레이즈|wr|db|ga|so fib
 seated_calf|시티드 카프 레이즈|wr|db|so|ga
 bent_knee_calf|무릎 굽힌 카프 레이즈|r|bw|so|ga
 tibialis_raise|티비알리스 레이즈|r|bw|tib|
+band_eversion|밴드 발목 바깥 돌리기|r|band|fib|
+single_leg_balance|한 발 서기|t|bw|fib|foot so gm
 box_jump|박스 점프|r|step|QUAD gx|CALF
 bb_squat|바벨 백스쿼트|wr|bb|QUAD gx|ad HAM es
 bb_front_squat|바벨 프론트 스쿼트|wr|bb|QUAD|gx ra es
