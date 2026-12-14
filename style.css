@@ -315,3 +315,17 @@ body.resting .fab{bottom:calc(var(--tabh) + 92px + env(safe-area-inset-bottom,0p
 .feel{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .feel .sub{font-size:12px;margin-right:2px}
 .feel .chip{font-size:12px;padding:4px 10px}
+.sug .basis{font-size:12px;opacity:.85}
+/* 자세 점검 (시험판) */
+.pose{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pose .ptop{display:flex;justify-content:space-between;align-items:center}
+.pose .pset{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pose .pstage{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:200px}
+.pose video,.pose canvas{display:block;width:100%;height:auto}
+.pose canvas{position:absolute;inset:0;height:100%}
+.pose .mirror{transform:scaleX(-1)}
+.pose .pcount{position:absolute;top:8px;left:10px;font-size:28px;font-weight:700;color:#fff;text-shadow:0 1px 4px #000}
+.pose .pmsg{position:absolute;left:0;right:0;bottom:0;padding:8px 10px;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:1.4}
+.pose .pmsg:empty{display:none}
+.pose .psum figure{margin:6px 0}.pose .psum img{max-width:240px;border-radius:8px}
+.pose .psum ul{margin:4px 0;padding-left:18px;line-height:1.6}
