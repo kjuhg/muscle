@@ -26,6 +26,7 @@ db_decline_press|디클라인 덤벨 프레스|wr|db,bench|pl|TRI
 db_fly|덤벨 플라이|wr|db,bench|PEC|df
 db_incline_fly|인클라인 덤벨 플라이|wr|db,bench|pu|df
 db_pullover|덤벨 풀오버|wr|db,bench|pl LAT|tlg sa
+db_floor_pullover|덤벨 바닥 풀오버|wr|db|pl LAT|tlg sa
 band_chest_press|밴드 체스트 프레스|r|band|PEC|df TRI
 band_fly|밴드 플라이|r|band|PEC|df
 band_serratus_punch|밴드 펀치|r|band|sa|df PEC
@@ -52,6 +53,7 @@ db_row|원암 덤벨 로우|wr|db|LAT|tm rh bi dr
 db_bent_row|덤벨 벤트오버 로우|wr|db|LAT tm rh|bi dr es
 db_row_wide|원암 덤벨 로우 (팔꿈치 벌려서)|wr|db|tm rh dr|LAT bi
 db_bent_row_wide|덤벨 벤트오버 로우 (팔꿈치 벌려서)|wr|db|tm rh dr|LAT bi es
+gorilla_row|고릴라 로우|wr|db|LAT tm rh|bi dr es ob
 db_chest_supported_row|체스트 서포티드 덤벨 로우|wr|db,bench|tm rh LAT|dr bi
 renegade_row|레니게이드 로우|wr|db|LAT|ra ob bi
 db_seal_row|덤벨 실 로우|wr|db,bench|tm rh LAT|dr bi
@@ -78,6 +80,8 @@ assisted_pullup|어시스트 풀업 머신|wr|mc|LAT|bi
 back_extension|백 익스텐션|r|mc|es|gx HAM
 db_shoulder_press|덤벨 숄더프레스|wr|db|df ds|TRI tu
 db_arnold_press|아놀드 프레스|wr|db|df ds|TRI
+db_z_press|덤벨 Z 프레스|wr|db|df ds|TRI tu ra ta
+db_halo|덤벨 헤일로|wr|db|df ds dr|tlg tu ob ta
 db_lateral_raise|사이드 레터럴 레이즈|wr|db|ds|tu df
 db_lean_lateral|린어웨이 레터럴 레이즈|wr|db|ds|
 db_front_raise|프론트 레이즈|wr|db|df|pu ds
@@ -86,6 +90,7 @@ db_upright_row|덤벨 업라이트 로우|wr|db|ds tu|df bi
 db_cuban_press|쿠반 프레스|wr|db|rc dr|ds
 db_external_rotation|덤벨 외회전|wr|db|rc|dr
 db_shrug|덤벨 슈러그|wr|db|tu|ff ne
+overhead_shrug|오버헤드 슈러그|wr|db|tu sa|tl ds
 pike_pushup|파이크 푸시업|r|bw|df ds|TRI pu
 handstand_pushup|핸드스탠드 푸시업|r|bw|df ds|TRI tu
 band_pull_apart|밴드 풀 어파트|r|band|dr rh|tm rc
@@ -101,6 +106,7 @@ cable_lateral|케이블 레터럴 레이즈|wr|cb|ds|
 face_pull|페이스 풀|wr|cb|dr rc|tm rh
 kb_press|케틀벨 프레스|wr|kb|df ds|TRI
 db_curl|덤벨 컬|wr|db|bi|br brr
+db_drag_curl|드래그 컬|wr|db|bi|br brr dr
 hammer_curl|해머 컬|wr|db|br brr|bi
 concentration_curl|컨센트레이션 컬|wr|db|bi|br
 zottman_curl|조트맨 컬|wr|db|bi brr|fe
@@ -112,6 +118,7 @@ db_kickback|덤벨 킥백|wr|db|tlt tmd|tlg
 tate_press|테이트 프레스|wr|db|tlt tmd|pl
 close_grip_db_press|클로즈그립 덤벨 프레스|wr|db|TRI|pl df
 db_skullcrusher|덤벨 스컬크러셔|wr|db,bench|tlg tlt|tmd
+db_floor_skullcrusher|덤벨 바닥 스컬크러셔|wr|db|tlg tlt|tmd
 bench_dips|벤치 딥스|r|bw|TRI|df pl
 band_curl|밴드 컬|r|band|bi|br
 band_pushdown|밴드 푸시다운|r|band|tlt tmd|
@@ -129,6 +136,8 @@ wrist_curl|리스트 컬|wr|db|ff|
 reverse_wrist_curl|리버스 리스트 컬|wr|db|fe|
 reverse_curl|리버스 컬|wr|db|brr br|fe
 farmers_walk|파머스 워크|t|db|ff hand tu|ra ob gx
+suitcase_carry|수트케이스 캐리|t|db|ob ff|ta gm tu hand
+overhead_carry|오버헤드 캐리|t|db|df ds tu|sa tl ob ta
 gripper|악력기|r|grip|hand ff|
 crunch|크런치|r|bw|ra|ob
 reverse_crunch|리버스 크런치|r|bw|ra|hf ob
@@ -154,6 +163,7 @@ hanging_knee_raise|행잉 니 레이즈|r|pb|ra hf|ff
 hanging_leg_raise|행잉 레그 레이즈|r|pb|ra hf|ob ff
 toes_to_bar|토투바|r|pb|ra hf|LAT ob ff
 windshield_wiper|윈드실드 와이퍼|r|pb|ob ra|hf
+hanging_side_knee_raise|행잉 사이드 니 레이즈|r|pb|ob|ra hf ff
 db_side_bend|덤벨 사이드 벤드|wr|db|ob|es
 db_woodchop|덤벨 우드찹|wr|db|ob|df ra
 pallof_press|팰로프 프레스|r|band|ob ta|
@@ -168,6 +178,7 @@ wall_sit|월싯|t|bw|QUAD|gx
 chair_squat|의자 스쿼트|r|bw|QUAD gx|ad HAM
 cossack_squat|코사크 스쿼트|r|bw|ad QUAD gx|hm
 goblet_squat|고블릿 스쿼트|wr|db|QUAD gx|ad ra
+db_front_squat|덤벨 프론트 스쿼트|wr|db|QUAD gx|ad ra es
 db_squat|덤벨 스쿼트|wr|db|QUAD gx|ad HAM
 sumo_squat|덤벨 스모 스쿼트|wr|db|ad gx|QUAD
 bulgarian_split|불가리안 스플릿 스쿼트|wr|db,bench/step|QUAD gx|ad HAM gm
@@ -185,6 +196,8 @@ deficit_reverse_lunge|디피싯 리버스 런지|wr|db,step|QUAD gx|ad HAM
 elevated_bridge|발 올린 힙 브릿지|r|step|gx HAM|
 deficit_calf|스텝 카프 레이즈|r|step|CALF|fib
 db_rdl|덤벨 루마니안 데드리프트|wr|db|HAM gx|es ff
+db_good_morning|덤벨 굿모닝|wr|db|HAM es|gx
+db_swing|덤벨 스윙|wr|db|gx HAM|es df ra ff
 single_leg_rdl|싱글 레그 루마니안 데드리프트|wr|db|HAM gx|gm es
 db_deadlift|덤벨 데드리프트|wr|db|gx HAM es|vg ff tu
 hip_bridge|힙 브릿지|r|bw|gx|HAM
