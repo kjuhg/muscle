@@ -340,3 +340,9 @@ body.resting .fab{bottom:calc(var(--tabh) + 92px + env(safe-area-inset-bottom,0p
 .morning .mhow{margin:0;font-size:15px;line-height:1.6}
 .morning .row{justify-content:center}
 .morning .mend{margin:auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+/* 음성 기록 */
+.voice .vfile{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line2);padding-top:8px}
+.voice .vfile:first-of-type{border-top:0;padding-top:0}
+.voice .vit{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px}
+.voice .vit.bad{flex-direction:column;align-items:flex-start;color:#e8b84a}
+.voice .warn{color:#e8b84a;font-size:12px}

@@ -12,6 +12,7 @@ import * as A from './analysis.js';
 import * as body from './body.js';
 import {POSE_EX} from './pose.js';
 import * as sync from './sync.js';
+import * as voice from './voice.js';
 import * as rest from './rest.js';
 import * as prep from './prep.js';
 import * as morning from './morning.js';
@@ -225,6 +226,7 @@ function renderHome(){
       ${isNow ? '' : `<span class="anchor">${esc(fmtMD(ui.anchor))} 기준<button class="btn sm ghost" id="toNow">오늘로</button></span>`}
     </div>
     ${morningCard()}
+    ${inboxCard()}
     ${hasAny ? todayCard() : ''}
     <div class="map" id="map">
       <figure><div class="ph" id="mapFront">모형 불러오는 중…</div><figcaption>앞</figcaption></figure>
@@ -268,6 +270,7 @@ function renderHome(){
   bindPlace($('#view'), renderHome);
   bindToday($('#view'));
   const ms = $('#mStart'); if (ms) ms.onclick = startMorning;
+  bindInbox($('#view'));
   drawMap();
 }
 
@@ -508,6 +511,7 @@ function renderLog(){
       ${d.routine && store.routineById(d.routine.id) ? `<span class="sub">루틴: ${esc(store.routineById(d.routine.id).name)}</span>` : ''}
     </div>
     ${d.sample ? '<p class="sub">예시 기록이에요. 고치면 내 기록이 돼요.</p>' : ''}
+    ${inboxCard()}
     ${isToday ? prepCard(k, d) : ''}
     ${d.entries.length ? d.entries.map((en, ei) => {
       const ex = exById(en.ex);
@@ -541,6 +545,7 @@ function renderLog(){
   if (window.IntersectionObserver){ const fab = $('#fabAdd'), tabH = ($('#tabs') || {}).offsetHeight || 0; // 아래 메뉴에 가려진 부분은 안 보이는 걸로
     new IntersectionObserver(([x]) => fab.classList.toggle('hide', x.isIntersecting), {rootMargin:`0px 0px -${tabH}px 0px`, threshold:.6}).observe($('#addEx')); }
   $('#rLoad').onclick = openRoutines;
+  bindInbox($('#view'));
   $('#rRec').onclick = openRecommend;
   $$('[data-sug]').forEach(b => b.onclick = () => {
     const ei = +b.dataset.sug, en = store.day(k).entries[ei], ex = exById(en.ex), wus = en.sets.filter(s => s.wu);
@@ -1268,6 +1273,83 @@ function startMorning(){
     if (ui.tab === 'home' || $('#mStart')) renderHome();
   });
 }
+// ---------- 음성 기록 받은편지함 ----------
+// 비서(듀엣)가 GitHub inbox/ 폴더에 남긴 기록을 확인받고 넣어요. 처리한 파일 이름은 지울 때까지 기억해서 두 번 넣지 않아요
+const VDONE = 'muscle.inboxDone';
+const vDone = () => { try { return JSON.parse(localStorage.getItem(VDONE)) || []; } catch (e) { return []; } };
+const vMark = (name, on) => { const L = vDone().filter(x => x !== name); if (on) L.push(name); localStorage.setItem(VDONE, JSON.stringify(L.slice(-200))); };
+ui.inbox = [];
+function vPrep(f){
+  if (f.err) return {...f};
+  const D = f.data || {}, m = /^(\d{4})(\d\d)(\d\d)/.exec(f.name);
+  const date = /^\d{4}-\d\d-\d\d$/.test(D.date || '') ? D.date : m ? `${m[1]}-${m[2]}-${m[3]}` : dayKey(today());
+  const recent = store.recentExercises(80);
+  const items = (Array.isArray(D.items) ? D.items : []).map(it => { const r = voice.match(it.name, allEx(), recent, VAR); return {name:String(it.name || ''), id:r.id || null, cands:r.cands || [], sets:it.sets}; });
+  return {...f, date, said:D.said || '', items};
+}
+let vBusy = false;
+async function checkInbox(){
+  if (!sync.config() || vBusy) return;
+  vBusy = true;
+  try {
+    const L = await sync.inboxList(), done = vDone();
+    L.filter(f => done.includes(f.name)).forEach(f => sync.inboxDelete(f.name, f.sha).then(ok => ok && vMark(f.name, false), () => {}));
+    const keep = new Map(ui.inbox.map(f => [f.name, f]));   // 이미 고른 종목은 유지
+    const next = L.filter(f => !done.includes(f.name)).map(f => keep.get(f.name) || vPrep(f));
+    const changed = next.map(f => f.name).join() !== ui.inbox.map(f => f.name).join();
+    ui.inbox = next;
+    if (changed){ const a = document.activeElement; if (!(a && a.matches('input, textarea'))) render(); if (next.length) toast(`🎙 음성 기록 ${next.length}건이 와 있어요`); }
+  } catch (e) { console.warn('inbox', e); }
+  vBusy = false;
+}
+function inboxCard(){
+  if (!ui.inbox.length) return '';
+  return `<section class="card stack voice"><h2>🎙 음성 기록 ${ui.inbox.length}건</h2>${ui.inbox.map((f, fi) => {
+    if (f.err) return `<div class="vfile"><div class="sub">${esc(f.name)}: ${esc(f.err)}</div><div class="row"><button class="btn sm ghost" data-vdrop="${fi}">버리기</button></div></div>`;
+    let ready = f.items.length > 0, nsets = 0;
+    const rows = f.items.map((it, ii) => {
+      const at = `${fi}:${ii}`;
+      if (it.id && exById(it.id)){
+        const ex = exById(it.id), ss = voice.toSets(ex, it.sets); nsets += ss.length;
+        return `<div class="vit"><span>✓ <b>${esc(ex.name)}</b> <span class="num">${ss.length ? ss.map(x => esc(setText(ex, x))).join(' · ') : ''}</span>${ss.length ? '' : ' <span class="warn">세트 값을 못 알아들었어요 (기록하지 않아요)</span>'}</span>
+          ${norm2(it.name) !== norm2(ex.name) ? `<span class="sub">말한 이름: ‘${esc(it.name)}’</span>` : ''}<button class="btn sm ghost" data-vchg="${at}">종목 바꾸기</button></div>`;
+      }
+      ready = false;
+      return `<div class="vit bad"><span>⚠ ‘${esc(it.name)}’${it.cands.length ? '이(가) 정확하지 않아요. 맞는 종목을 골라 주세요' : '은(는) 목록에 없는 운동이에요. 종목을 다시 골라 주세요'}</span>
+        <div class="row">${it.cands.map(id => `<button class="btn sm" data-vset="${at}:${id}">${esc(exById(id).name)}</button>`).join('')}<button class="btn sm ghost" data-vchg="${at}">${it.cands.length ? '다른 종목 찾기' : '종목 고르기'}</button></div></div>`;
+    }).join('');
+    return `<div class="vfile"><div class="row between"><b>${esc(fmtFull(parseKey(f.date)))}</b>${f.said ? `<span class="sub">“${esc(f.said)}”</span>` : ''}</div>${rows || '<div class="sub">종목이 없어요</div>'}
+      <div class="row"><button class="btn sm primary" data-vok="${fi}" ${ready && nsets ? '' : 'disabled'}>기록하기</button><button class="btn sm ghost" data-vdrop="${fi}">버리기</button></div></div>`;
+  }).join('')}<p class="sub">같은 날 같은 종목이 이미 있으면 그 종목에 세트를 더해요. 넣은 뒤 기록 화면에서 고칠 수 있어요.</p></section>`;
+}
+const norm2 = x => voice.norm(x);
+function bindInbox(root){
+  const it = at => { const [fi, ii] = at.split(':').map(Number); return ui.inbox[fi] && ui.inbox[fi].items[ii]; };
+  $$('[data-vset]', root).forEach(b => b.onclick = () => { const [fi, ii, id] = b.dataset.vset.split(':'); const x = it(`${fi}:${ii}`); if (x){ x.id = id; render(); } });
+  $$('[data-vchg]', root).forEach(b => b.onclick = () => { const x = it(b.dataset.vchg); if (!x) return; pick.q = x.name; openPicker({onPick:id => { x.id = id; pick.q = ''; closeModal(); render(); }, onBack:() => { pick.q = ''; closeModal(); }}); });
+  $$('[data-vok]', root).forEach(b => b.onclick = () => {
+    const f = ui.inbox[+b.dataset.vok]; if (!f) return;
+    const d = store.day(f.date, true); delete d.sample;
+    let n = 0;
+    f.items.forEach(x => {
+      const ex = exById(x.id); if (!ex) return;
+      const ss = voice.toSets(ex, x.sets); if (!ss.length) return;
+      const en = d.entries.find(e => e.ex === ex.id);
+      if (en) en.sets.push(...ss); else d.entries.push({ex:ex.id, sets:ss});
+      n += ss.length;
+    });
+    store.save(); vMark(f.name, true); ui.inbox = ui.inbox.filter(x => x !== f); render();
+    toast(`${fmtMD(parseKey(f.date))} 기록에 ${n}세트를 넣었어요`);
+    sync.inboxDelete(f.name, f.sha).then(ok => ok && vMark(f.name, false), () => {});
+  });
+  $$('[data-vdrop]', root).forEach(b => b.onclick = () => {
+    const f = ui.inbox[+b.dataset.vdrop]; if (!f) return;
+    confirmBox('음성 기록 버리기', `${f.said ? `“${esc(f.said)}” ` : ''}기록을 넣지 않고 지워요.`, '버리기', () => {
+      vMark(f.name, true); ui.inbox = ui.inbox.filter(x => x !== f); render();
+      sync.inboxDelete(f.name, f.sha).then(ok => ok && vMark(f.name, false), () => {});
+    });
+  });
+}
 function todayCard(){
   const k = dayKey(today()), S = store.state.settings, goal = S.perWeek || 2;
   const d = store.state.workouts[k];
@@ -1904,7 +1986,8 @@ function syncSection(){
   if (c) return `<h2>휴대폰·PC 동기화</h2>
     <p class="sub">GitHub 저장소 <b>${esc(c.owner)}/${esc(c.repo)}</b>에 저장하고 있어요. 고치면 3초 뒤 자동으로 올리고, 앱을 다시 열 때 받아 와요.</p>
     <p class="sub" id="syncSt" role="status">${syncLine()}</p>
-    <div class="row"><button class="btn sm primary" id="syNow">지금 동기화</button><button class="btn sm ghost" id="syOff">연결 끊기</button></div>`;
+    <div class="row"><button class="btn sm primary" id="syNow">지금 동기화</button><button class="btn sm ghost" id="syOff">연결 끊기</button></div>
+    <p class="sub" style="line-height:1.6">🎙 음성 기록: 듀엣 같은 비서가 이 저장소의 <b>inbox</b> 폴더에 기록 파일을 만들어 두면, 앱을 열 때 확인 카드로 보여 주고 ‘기록하기’를 누르면 넣어요. 만드는 방법은 저장소의 <b>VOICE.md</b>에 있어요. 비서에게 줄 토큰은 이 저장소의 Contents 쓰기만 되게 따로 만들어 주세요.</p>`;
   return `<h2>휴대폰·PC 동기화</h2>
     <p class="sub" style="line-height:1.6">내 GitHub의 <b>비공개 저장소</b>에 기록을 저장해서 휴대폰과 PC에서 같이 봐요. 기기마다 한 번씩 아래 세 칸을 채우면 돼요.</p>
     <label class="stack" style="gap:4px"><span class="sub">GitHub 아이디</span><input id="syOwner" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="예: myname"></label>
@@ -1941,4 +2024,8 @@ sync.init({
   onChange:() => { rebuildEx(); const a = document.activeElement; if (!(a && a.matches('input, textarea') && ui.tab === 'log')) render(); },
   onStatus:() => { const el = $('#syncSt'); if (el) el.innerHTML = syncLine(); },
 });
-window.muscleApp = {store, exMap:() => exMap, ui, sync};
+window.muscleApp = {store, exMap:() => exMap, ui, sync, checkInbox};
+// 음성 기록: 앱을 열 때, 다시 볼 때, 열어 둔 동안 1분마다 확인
+setTimeout(checkInbox, 1500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkInbox(); });
+setInterval(() => { if (document.visibilityState === 'visible') checkInbox(); }, 60000);

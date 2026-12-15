@@ -94,3 +94,28 @@ export async function syncNow(){
     if (again){ again = false; syncNow(); }
   }
 }
+
+// ---------- 음성 기록 받은편지함: 듀엣이 inbox/ 폴더에 기록 한 번당 파일 하나를 만들어 둠 ----------
+// 앱은 읽어서 확인받고 기록한 뒤 그 파일을 지워요. data.json은 앱만 고치니까 충돌이 없어요.
+const INBOX = 'inbox';
+export async function inboxList(){
+  const c = config(); if (!c) return [];
+  const res = await gh(c, `/contents/${INBOX}`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(why(res));
+  const files = (await res.json()).filter(f => f.type === 'file' && /\.json$/i.test(f.name)).sort((a, b) => a.name < b.name ? -1 : 1);
+  const out = [];
+  for (const f of files.slice(0, 20)){
+    const r = await gh(c, `/contents/${INBOX}/${encodeURIComponent(f.name)}`);
+    if (!r.ok){ out.push({name:f.name, sha:f.sha, err:why(r)}); continue; }
+    const j = await r.json();
+    try { out.push({name:f.name, sha:j.sha, data:JSON.parse(dec(j.content || ''))}); }
+    catch (e){ out.push({name:f.name, sha:j.sha, err:'파일 형식이 맞지 않아요'}); }
+  }
+  return out;
+}
+export async function inboxDelete(name, sha){
+  const c = config(); if (!c) return false;
+  const res = await gh(c, `/contents/${INBOX}/${encodeURIComponent(name)}`, {method:'DELETE', body:JSON.stringify({message:`음성 기록 처리 ${name}`, sha})});
+  return res.ok || res.status === 404;
+}
