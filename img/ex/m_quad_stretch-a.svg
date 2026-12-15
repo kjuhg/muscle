@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 18 223 178"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><line x1="-400.0" y1="181.0" x2="800.0" y2="181.0" stroke="#c3ccd3" stroke-width="3" stroke-linecap="round"/>
+<line x1="152.0" y1="-20.0" x2="152.0" y2="181.0" stroke="#c3ccd3" stroke-width="4" stroke-linecap="round"/>
+<line x1="100.0" y1="98.0" x2="104.6" y2="138.7" stroke="#9aa9b4" stroke-width="11" stroke-linecap="round"/>
+<line x1="104.6" y1="138.7" x2="97.0" y2="177.0" stroke="#9aa9b4" stroke-width="9.9" stroke-linecap="round"/>
+<line x1="97.0" y1="177.0" x2="109.0" y2="177.0" stroke="#9aa9b4" stroke-width="8.8" stroke-linecap="round"/>
+<line x1="100.0" y1="48.0" x2="92.2" y2="74.9" stroke="#9aa9b4" stroke-width="10" stroke-linecap="round"/>
+<line x1="92.2" y1="74.9" x2="99.0" y2="100.0" stroke="#9aa9b4" stroke-width="9.0" stroke-linecap="round"/>
+<line x1="100.0" y1="98.0" x2="100.0" y2="48.0" stroke="#24323c" stroke-width="17" stroke-linecap="round"/>
+<line x1="100.0" y1="48.0" x2="100.0" y2="41.0" stroke="#24323c" stroke-width="9" stroke-linecap="round"/>
+<circle cx="100.0" cy="31.5" r="9.5" fill="#24323c"/>
+<line x1="100.0" y1="98.0" x2="106.8" y2="138.4" stroke="#24323c" stroke-width="12" stroke-linecap="round"/>
+<line x1="106.8" y1="138.4" x2="101.0" y2="177.0" stroke="#24323c" stroke-width="10.8" stroke-linecap="round"/>
+<line x1="101.0" y1="177.0" x2="113.0" y2="177.0" stroke="#24323c" stroke-width="9.600000000000001" stroke-linecap="round"/>
+<line x1="100.0" y1="48.0" x2="124.1" y2="62.3" stroke="#24323c" stroke-width="10.5" stroke-linecap="round"/>
+<line x1="124.1" y1="62.3" x2="150.0" y2="64.0" stroke="#24323c" stroke-width="9.450000000000001" stroke-linecap="round"/>
+<path d="M82.0,164.0 Q86.0,141.0 73.4,127.6" fill="none" stroke="#4f6170" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>
+<polygon points="70.0,124.0 77.6,126.5 72.0,131.7" fill="#4f6170" stroke="#4f6170" stroke-width="1.5" stroke-linejoin="round"/></svg>

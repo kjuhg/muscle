@@ -80,7 +80,7 @@ export function day(key, create){
 }
 export function cleanDay(key){
   const d = state.workouts[key];
-  if (d && !d.entries.length) delete state.workouts[key];
+  if (d && !d.entries.length && !d.morning) delete state.workouts[key];   // 아침 스트레칭만 한 날은 남김
 }
 
 // 같은 종목의 가장 최근 기록 (오늘 이전)

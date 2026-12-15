@@ -14,6 +14,7 @@ import {POSE_EX} from './pose.js';
 import * as sync from './sync.js';
 import * as rest from './rest.js';
 import * as prep from './prep.js';
+import * as morning from './morning.js';
 import {dayKey, parseKey, today, addDays, sameDay, fmtFull, fmtMD, WD, weekStart} from './dates.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -223,6 +224,7 @@ function renderHome(){
       <span class="sub">${esc(stats.pr.label)}</span>
       ${isNow ? '' : `<span class="anchor">${esc(fmtMD(ui.anchor))} 기준<button class="btn sm ghost" id="toNow">오늘로</button></span>`}
     </div>
+    ${morningCard()}
     ${hasAny ? todayCard() : ''}
     <div class="map" id="map">
       <figure><div class="ph" id="mapFront">모형 불러오는 중…</div><figcaption>앞</figcaption></figure>
@@ -265,6 +267,7 @@ function renderHome(){
   $('#goRec').onclick = () => { ui.logDate = today(); openRecommend(); };
   bindPlace($('#view'), renderHome);
   bindToday($('#view'));
+  const ms = $('#mStart'); if (ms) ms.onclick = startMorning;
   drawMap();
 }
 
@@ -1242,6 +1245,29 @@ function addRecommend(k, R){
   ui.recMore = null; store.save(); closeModal(); ui.logDate = parseKey(k); go('log'); toast(`추천 ${R.picks.length}종목을 넣었어요 · 약 ${fmtMin(R.total)}`);
 }
 // 홈 화면 "오늘의 루틴" 카드
+// 아침 스트레칭: 오후 2시 전까지 홈 위쪽에. 어제 운동한 부위·최근 통증 관절에 맞춰 마지막 2가지가 바뀜
+function morningRoutine(){
+  const k = dayKey(today()), y = store.state.workouts[dayKey(addDays(today(), -1))], regions = [], pains = [];
+  if (y && !y.sample) y.entries.forEach(e => { const ex = exById(e.ex); if (ex && ex.type !== 'c' && e.sets.some(x => A.validSet(ex, x))) ex.primary.forEach(g => { const r = (GROUPS[g] || {}).r; if (r && !regions.includes(r)) regions.push(r); }); });
+  const from = dayKey(addDays(today(), -14));
+  Object.keys(store.state.workouts).filter(d => d >= from && d < k).sort().reverse().forEach(d => store.state.workouts[d].entries.forEach(e => (e.pain || []).forEach(j => { if (!pains.includes(j)) pains.push(j); })));
+  return morning.build({regions, pains, dow:today().getDay()});
+}
+function morningCard(){
+  const h = new Date().getHours(), d = store.state.workouts[dayKey(today())];
+  if (d && d.morning) return h < 14 ? `<section class="card row between mcard"><span>✓ 오늘 아침 스트레칭 했어요</span><button class="btn sm ghost" id="mStart">한 번 더</button></section>` : '';
+  if (h >= 14) return '';
+  const R = morningRoutine(), ex = R.steps.slice(morning.BASE.length);
+  return `<section class="card stack mcard"><div class="row between"><h2>아침 스트레칭<span class="rtime"> · 약 ${fmtMin(R.total)}</span></h2><button class="btn primary sm" id="mStart">시작</button></div>
+    <p class="sub" style="line-height:1.6">거실에서 서서 하는 ${R.steps.length}가지예요. 시간이 끝나면 소리로 다음 동작을 알려줘요. 오늘 바뀌는 동작: ${ex.map(s => esc(s.name)).join('·')}</p></section>`;
+}
+function startMorning(){
+  const R = morningRoutine();
+  morning.play(R, s => exAnim({id:s.img, name:s.name}), () => {
+    const k = dayKey(today()); store.day(k, true).morning = 1; store.save();
+    if (ui.tab === 'home' || $('#mStart')) renderHome();
+  });
+}
 function todayCard(){
   const k = dayKey(today()), S = store.state.settings, goal = S.perWeek || 2;
   const d = store.state.workouts[k];
@@ -1640,17 +1666,17 @@ function renderCal(){
     <div class="cal">${['월', '화', '수', '목', '금', '토', '일'].map(w => `<div class="wd">${w}</div>`).join('')}
       ${cells.map(d => {
         const k = dayKey(d), w = W[k], ents = w ? w.entries : [];
-        const str = ents.some(e => exById(e.ex) && exById(e.ex).type !== 'c'), car = ents.some(e => exById(e.ex) && exById(e.ex).type === 'c');
-        return `<button data-day="${k}" class="${d.getMonth() !== m.getMonth() ? 'out' : ''} ${sameDay(d, today()) ? 'today' : ''}" aria-pressed="${k === sk}" aria-label="${esc(fmtFull(d))}${ents.length ? `, ${ents.length}종목` : ''}">${d.getDate()}<span class="marks">${str ? '<i></i>' : ''}${car ? '<i class="c"></i>' : ''}</span></button>`;
+        const str = ents.some(e => exById(e.ex) && exById(e.ex).type !== 'c'), car = ents.some(e => exById(e.ex) && exById(e.ex).type === 'c'), mo = w && w.morning;
+        return `<button data-day="${k}" class="${d.getMonth() !== m.getMonth() ? 'out' : ''} ${sameDay(d, today()) ? 'today' : ''}" aria-pressed="${k === sk}" aria-label="${esc(fmtFull(d))}${ents.length ? `, ${ents.length}종목` : ''}">${d.getDate()}<span class="marks">${str ? '<i></i>' : ''}${car ? '<i class="c"></i>' : ''}${mo ? '<i class="m"></i>' : ''}</span></button>`;
       }).join('')}
     </div>
-    <div class="legend"><span><i class="dot" style="background:var(--accent)"></i>근력 운동</span><span><i class="dot" style="background:#e8b84a"></i>유산소</span></div>
+    <div class="legend"><span><i class="dot" style="background:var(--accent)"></i>근력 운동</span><span><i class="dot" style="background:#7fb3d5"></i>스트레칭</span><span><i class="dot" style="background:#e8b84a"></i>유산소</span></div>
     <section class="card stack">
       <div class="row between"><h2>${esc(fmtFull(ui.calSel))}</h2>${sd && sd.sample ? '<span class="sub">예시 기록</span>' : ''}</div>
       ${sd && sd.entries.length ? `<div class="contrib">${sd.entries.map(en => { const ex = exById(en.ex); const n = ex ? en.sets.filter(s => A.validSet(ex, s)).length : 0;
           return `<div><span>${esc(ex ? ex.name : en.ex)}</span><span>${ex && ex.type === 'c' ? esc(en.sets.map(s => setText(ex, s)).join(', ')) : `${n}세트`}</span></div>`; }).join('')}</div>
         <div class="row"><button class="btn sm" id="cEdit">기록 보기·고치기</button><button class="btn sm" id="cMap">이 날 근육 지도</button></div>`
-      : `<p class="sub">기록이 없어요.</p><div class="row"><button class="btn sm" id="cEdit">이 날 기록하기</button></div>`}
+      : `<p class="sub">${sd && sd.morning ? '✓ 아침 스트레칭만 했어요.' : '기록이 없어요.'}</p><div class="row"><button class="btn sm" id="cEdit">이 날 기록하기</button></div>`}
     </section>`;
   $('#mPrev').onclick = () => { ui.calMonth = new Date(m.getFullYear(), m.getMonth() - 1, 1); renderCal(); };
   $('#mNext').onclick = () => { ui.calMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1); renderCal(); };

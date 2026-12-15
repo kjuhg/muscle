@@ -329,3 +329,14 @@ body.resting .fab{bottom:calc(var(--tabh) + 92px + env(safe-area-inset-bottom,0p
 .pose .pmsg:empty{display:none}
 .pose .psum figure{margin:6px 0}.pose .psum img{max-width:240px;border-radius:8px}
 .pose .psum ul{margin:4px 0;padding-left:18px;line-height:1.6}
+/* 아침 스트레칭 */
+.cal .marks i.m{background:#7fb3d5}
+.morning .mbar{height:4px;background:var(--line2);border-radius:2px;overflow:hidden}.morning .mbar i{display:block;height:100%;background:var(--accent)}
+.morning .mname{margin:4px 0 0;font-size:20px}
+.morning .exanim{max-width:320px;align-self:center;width:100%}
+.morning .mclock{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.morning .mclock .num{font-size:64px;font-weight:700;line-height:1;color:var(--accent)}
+.morning .mclock.prep .num{color:var(--mute)}
+.morning .mhow{margin:0;font-size:15px;line-height:1.6}
+.morning .row{justify-content:center}
+.morning .mend{margin:auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
