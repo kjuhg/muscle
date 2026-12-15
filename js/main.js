@@ -4,7 +4,7 @@ import {bonesOf} from './data-bones.js';
 import {EXERCISES, TYPES, buildExercise} from './data-exercises.js';
 import {DESC} from './data-desc.js';
 import {IMG} from './data-img.js';
-import {OWN, MOTION} from './data-img-own.js';
+import {OWN, MOTION, FRONT} from './data-img-own.js';
 import {VARIANTS} from './data-variants.js';
 OWN.forEach(id => { if (!IMG[id]) IMG[id] = 'own'; });   // 사진·선 그림이 없으면 직접 그린 그림
 import * as store from './store.js';
@@ -1812,12 +1812,14 @@ const videoUrl = e => 'https://www.youtube.com/results?search_query=' + encodeUR
 const videoLink = e => `<a class="btn sm" href="${videoUrl(e)}" target="_blank" rel="noopener">▶ 영상으로 보기</a>`;
 // 동작 그림: 직접 그린 종목은 팔다리가 실제로 움직이는 그림(-m.svg), 사진은 시작·끝 자세를 부드럽게 겹쳐 바꾸기
 const MOVE = new Set(MOTION);
+const SIDE2 = new Set(FRONT);   // 뒤에서 본 작은 그림이 있는 종목
 const IMG_CREDIT = {ek:'그림: Everkinetic (CC BY-SA 4.0)', fe:'사진: free-exercise-db (퍼블릭 도메인)', own:'그림: 머슬 (빨간색 = 힘이 들어가는 곳)'};
 function exAnim(e){
   const src = IMG[e.id]; if (!src) return '';
   const x = src === 'own' ? 'svg' : 'jpg';
-  if (src === 'own' && MOVE.has(e.id)) return `<div class="exanim" role="img" aria-label="${esc(e.name)} 동작 시연: 시작 자세에서 끝 자세까지 천천히 오가요">
-    <img src="img/ex/${e.id}-m.svg" alt="" loading="lazy"><span class="st">동작 시연 · 천천히 따라 해요</span></div>`;
+  const back = SIDE2.has(e.id) ? `<img class="fr" src="img/ex/${e.id}-f.svg" alt="" loading="lazy"><span class="st ft">뒤에서</span>` : '';
+  if (src === 'own' && MOVE.has(e.id)) return `<div class="exanim${back ? ' two' : ''}" role="img" aria-label="${esc(e.name)} 동작 시연: 시작 자세에서 끝 자세까지 천천히 오가요${back ? '. 오른쪽 작은 그림은 뒤에서 본 모습' : ''}">
+    <img src="img/ex/${e.id}-m.svg" alt="" loading="lazy">${back}<span class="st">동작 시연 · 천천히 따라 해요</span></div>`;
   return `<div class="exanim" role="img" aria-label="${esc(e.name)} 시작 자세와 끝 자세">
     <img src="img/ex/${e.id}-a.${x}" alt="" loading="lazy"><img class="b" src="img/ex/${e.id}-b.${x}" alt="" loading="lazy">
     <span class="st s1">① 시작</span><span class="st s2">② 끝</span></div>`;
