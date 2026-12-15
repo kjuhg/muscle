@@ -1304,7 +1304,7 @@ async function checkInbox(){
 }
 function inboxCard(){
   if (!ui.inbox.length) return '';
-  return `<section class="card stack voice"><h2>🎙 음성 기록 ${ui.inbox.length}건</h2>${ui.inbox.map((f, fi) => {
+  return `<section class="card stack voice"><div class="row between"><h2>🎙 음성 기록 ${ui.inbox.length}건</h2>${ui.inbox.filter(vReady).length > 1 ? `<button class="btn sm primary" id="vAll">모두 기록하기 (${ui.inbox.filter(vReady).length}건)</button>` : ''}</div>${ui.inbox.map((f, fi) => {
     if (f.err) return `<div class="vfile"><div class="sub">${esc(f.name)}: ${esc(f.err)}</div><div class="row"><button class="btn sm ghost" data-vdrop="${fi}">버리기</button></div></div>`;
     let ready = f.items.length > 0, nsets = 0;
     const rows = f.items.map((it, ii) => {
@@ -1323,25 +1323,45 @@ function inboxCard(){
   }).join('')}<p class="sub">같은 날 같은 종목이 이미 있으면 그 종목에 세트를 더해요. 넣은 뒤 기록 화면에서 고칠 수 있어요.</p></section>`;
 }
 const norm2 = x => voice.norm(x);
+// 종목이 모두 정해지고 넣을 세트가 1개 이상이면 넣을 수 있음
+function vReady(f){
+  if (f.err || !f.items.length) return false;
+  let n = 0;
+  for (const it of f.items){ const ex = it.id && exById(it.id); if (!ex) return false; n += voice.toSets(ex, it.sets).length; }
+  return n > 0;
+}
+// 음성 기록 1건을 그날 기록에 넣음 (같은 종목이 있으면 세트를 더함). 저장·화면 갱신은 부른 쪽에서
+function vRecord(f){
+  const d = store.day(f.date, true); delete d.sample;
+  let n = 0;
+  f.items.forEach(x => {
+    const ex = exById(x.id); if (!ex) return;
+    const ss = voice.toSets(ex, x.sets); if (!ss.length) return;
+    const en = d.entries.find(e => e.ex === ex.id);
+    if (en) en.sets.push(...ss); else d.entries.push({ex:ex.id, sets:ss});
+    n += ss.length;
+  });
+  vMark(f.name, true); ui.inbox = ui.inbox.filter(x => x !== f);
+  sync.inboxDelete(f.name, f.sha).then(ok => ok && vMark(f.name, false), () => {});
+  return n;
+}
 function bindInbox(root){
   const it = at => { const [fi, ii] = at.split(':').map(Number); return ui.inbox[fi] && ui.inbox[fi].items[ii]; };
   $$('[data-vset]', root).forEach(b => b.onclick = () => { const [fi, ii, id] = b.dataset.vset.split(':'); const x = it(`${fi}:${ii}`); if (x){ x.id = id; render(); } });
   $$('[data-vchg]', root).forEach(b => b.onclick = () => { const x = it(b.dataset.vchg); if (!x) return; pick.q = x.name; openPicker({onPick:id => { x.id = id; pick.q = ''; closeModal(); render(); }, onBack:() => { pick.q = ''; closeModal(); }}); });
   $$('[data-vok]', root).forEach(b => b.onclick = () => {
     const f = ui.inbox[+b.dataset.vok]; if (!f) return;
-    const d = store.day(f.date, true); delete d.sample;
-    let n = 0;
-    f.items.forEach(x => {
-      const ex = exById(x.id); if (!ex) return;
-      const ss = voice.toSets(ex, x.sets); if (!ss.length) return;
-      const en = d.entries.find(e => e.ex === ex.id);
-      if (en) en.sets.push(...ss); else d.entries.push({ex:ex.id, sets:ss});
-      n += ss.length;
-    });
-    store.save(); vMark(f.name, true); ui.inbox = ui.inbox.filter(x => x !== f); render();
+    const n = vRecord(f); store.save(); render();
     toast(`${fmtMD(parseKey(f.date))} 기록에 ${n}세트를 넣었어요`);
-    sync.inboxDelete(f.name, f.sha).then(ok => ok && vMark(f.name, false), () => {});
   });
+  const all = $('#vAll', root);
+  if (all) all.onclick = () => {
+    const L = ui.inbox.filter(vReady);
+    let n = 0; L.forEach(f => { n += vRecord(f); });
+    store.save(); render();
+    const left = ui.inbox.length;
+    toast(`음성 기록 ${L.length}건, ${n}세트를 넣었어요${left ? ` · 확인이 필요한 ${left}건은 남겨 뒀어요` : ''}`);
+  };
   $$('[data-vdrop]', root).forEach(b => b.onclick = () => {
     const f = ui.inbox[+b.dataset.vdrop]; if (!f) return;
     confirmBox('음성 기록 버리기', `${f.said ? `“${esc(f.said)}” ` : ''}기록을 넣지 않고 지워요.`, '버리기', () => {
