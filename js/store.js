@@ -3,7 +3,7 @@ import {HOME_EQUIP} from './data-muscles.js';
 import {dayKey} from './dates.js';
 
 const KEY = 'muscle.v1';
-const fresh = () => ({v:1, workouts:{}, custom:[], routines:[], settings:{goal:'hypertrophy', equip:[...HOME_EQUIP], targets:{}}});
+const fresh = () => ({v:1, workouts:{}, custom:[], routines:[], injuries:[], settings:{goal:'hypertrophy', equip:[...HOME_EQUIP], targets:{}}});
 
 function load(){
   try {
@@ -64,10 +64,34 @@ export function merge(L, R){
   });
   const pick = (f, mk) => { const r = (rm[mk] || 0) > (lm[mk] || 0); out[f] = r ? R[f] : L[f]; out._m[mk] = Math.max(lm[mk] || 0, rm[mk] || 0); };
   pick('settings', 's'); pick('routines', 'r'); pick('custom', 'c');
+  out.injuries = mergeInjuries(L.injuries, R.injuries);
   out.settings = {...fresh().settings, ...(out.settings || {})};
   out.routines = out.routines || []; out.custom = out.custom || [];
   return out;
 }
+// 부상 목록 합치기: 부상마다(id) 더 나중에 고친 쪽(u)을 씀. 지운 부상은 {id, del:true, u}로 남겨서 되살아나지 않게 해요
+function mergeInjuries(A, B){
+  const m = new Map();
+  [...(Array.isArray(A) ? A : []), ...(Array.isArray(B) ? B : [])].forEach(x => {
+    if (!x || !x.id) return;
+    const o = m.get(x.id); if (!o || (x.u || 0) > (o.u || 0)) m.set(x.id, x);
+  });
+  const key = x => `${x.start || ''}|${x.id}`;   // 늘 같은 순서로 (기기끼리 순서만 달라서 계속 다시 올리는 일이 없게)
+  return [...m.values()].sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+}
+// ---- 부상 (운동 기록과 따로): {id, part, side:'L'|'R'|'B'|'', start, cause:'ex'|'daily', note, status:'on'|'healed', end, u}
+export const injuries = () => (state.injuries || []).filter(x => x && !x.del);
+export function putInjury(x){
+  state.injuries = (state.injuries || []).filter(y => y && y.id !== x.id);
+  state.injuries.push({...x, u:Date.now()});
+  save();
+}
+export function removeInjury(id){
+  state.injuries = (state.injuries || []).filter(y => y && y.id !== id);
+  state.injuries.push({id, del:true, u:Date.now()});
+  save();
+}
+
 // 합친 결과를 그대로 받아들이기 (변경 시각을 새로 찍지 않음)
 export function adopt(s){
   state = s; snap = snapOf(state);
@@ -110,7 +134,10 @@ export function importText(text){
   state = {...fresh(), ...s, settings:{...fresh().settings, ...(s.settings || {})}};
   save();
 }
-export function resetAll(){ state = fresh(); save(); }
+export function resetAll(){
+  const gone = injuries().map(x => ({id:x.id, del:true, u:Date.now()}));   // 다른 기기에서 되살아나지 않게
+  state = fresh(); state.injuries = gone; save();
+}
 export function removeSample(){
   Object.keys(state.workouts).forEach(k => { if (state.workouts[k].sample) delete state.workouts[k]; });
   state.routines = state.routines.filter(r => !r.sample);

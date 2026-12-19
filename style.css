@@ -350,3 +350,12 @@ body.resting .fab{bottom:calc(var(--tabh) + 92px + env(safe-area-inset-bottom,0p
 .voice .vit{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px}
 .voice .vit.bad{flex-direction:column;align-items:flex-start;color:#e8b84a}
 .voice .warn{color:#e8b84a;font-size:12px}
+/* 부상 */
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+input[type=date]{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+.injc .injrow{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line2);padding-top:8px}
+.injc .injrow:first-of-type{border-top:0;padding-top:0}
+.injc .injrow b{color:#f0b44c;font-weight:600}
+.injpast summary{cursor:pointer;color:var(--mute);font-size:13px;padding:2px 0}
+.injpast > div{padding:6px 0;border-top:1px solid var(--line)}
+.injw{color:#f0b44c;font-size:13px;line-height:1.5}

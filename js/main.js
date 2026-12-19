@@ -102,7 +102,8 @@ function sugLast(ex, k){
   return null;
 }
 function recommend(group, n = 2){
-  return allEx().filter(e => e.type !== 'c' && e.primary.includes(group) && avail(e)).slice(0, n);
+  const k = dayKey(today());
+  return allEx().filter(e => e.type !== 'c' && e.primary.includes(group) && avail(e) && !injFor(e, k).length).slice(0, n);
 }
 
 function balanceCard(){
@@ -179,7 +180,7 @@ function weekSummary(){
   const ups = [], pains = [], seen = new Set();
   Object.keys(store.state.workouts).filter(k => k >= psk && k <= pek).sort().forEach(k => store.state.workouts[k].entries.forEach(en => {
     const ex = exById(en.ex); if (!ex || ex.type === 'c') return;
-    if (en.pain && en.pain.length) pains.push(`${en.pain.join('·')} (${ex.name})`);
+    if (en.pain && en.pain.length) pains.push(`${painText(en, '·')} (${ex.name})`);
     if (seen.has(ex.id)) return; seen.add(ex.id);
     const week = Object.keys(store.state.workouts).filter(d => d >= psk && d <= pek).flatMap(d => store.state.workouts[d].entries.filter(e => e.ex === ex.id).flatMap(e => e.sets));
     const cur = bestSet(ex, week), last = store.lastFor(ex.id, psk), prev = last && bestSet(ex, last.sets);
@@ -227,6 +228,7 @@ function renderHome(){
     </div>
     ${morningCard()}
     ${inboxCard()}
+    ${injuryCard()}
     ${hasAny ? todayCard() : ''}
     <div class="map" id="map">
       <figure><div class="ph" id="mapFront">모형 불러오는 중…</div><figcaption>앞</figcaption></figure>
@@ -271,6 +273,7 @@ function renderHome(){
   bindToday($('#view'));
   const ms = $('#mStart'); if (ms) ms.onclick = startMorning;
   bindInbox($('#view'));
+  bindInjury($('#view'));
   drawMap();
 }
 
@@ -521,13 +524,14 @@ function renderLog(){
         <header><div><h3><button class="exname" data-info="${ex.id}" aria-label="${esc(ex.name)} 하는 법 보기">${esc(ex.name)} <span class="q">?</span></button></h3><div class="muscles">${ex.type === 'c' ? '유산소' : `주동근 ${esc(muscleText(ex.primary))}${ex.secondary.length ? ` · 보조 ${esc(muscleText(ex.secondary, 2))}` : ''}`}</div></div>
           <div class="eact"><button class="icon sm" data-mv="${ei}:-1" aria-label="${esc(ex.name)} 위로" ${ei ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="icon sm" data-mv="${ei}:1" aria-label="${esc(ex.name)} 아래로" ${ei < d.entries.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="btn sm ghost" data-rm="${ei}" aria-label="${esc(ex.name)} 삭제">삭제</button></div></header>
         ${varChips(ex, ei)}
+        ${injWarn(ex, k)}
         ${last ? `<div class="prev">지난 기록 ${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(ex, s))).join(' · ')}</div>` : ''}
         ${suggestBox(ex, sl, k, ei, en.sets.filter(s => !s.wu).length, en, d.entries.slice(0, ei))}
         ${ex.type !== 'c' && (en.goal || !en.sets.length) ? (() => { const nm = en.sets.filter(s => !s.wu).length, nx = nextSetOf(ex, en, k), has = +nx.w || +nx.r || +nx.t;
           return `<div class="goal">${en.goal ? `<b>목표</b> <span class="num">${esc(goalText(ex, en.goal))}</span> <span class="sub">· 지금 ${nm}세트${nm >= en.goal.n ? ' ✓' : ''}</span>` : '<b>0세트</b>'}${en.sets.length ? '' : `<div class="sub">‘+ 세트 추가’를 누를 때마다 ${has ? `<span class="num">${esc(setText0(ex, nx))}</span> 값으로 ` : ''}한 세트씩 생겨요. 먼저 ‘+ 워밍업’을 넣어도 돼요</div>`}</div>`; })() : ''}
         <div class="sets">${(() => { let c = 0; return en.sets.map((s, si) => setRow(ex, s, ei, si, s.wu ? 0 : ++c, ckOn)).join(''); })()}</div>
         ${ex.type !== 'c' && en.sets.some(x => !x.wu && A.validSet(ex, x)) ? `<div class="feel" role="group" aria-label="${esc(ex.name)} 오늘 느낌"><span class="sub">오늘 느낌</span>${[['easy', '쉬웠어요'], ['ok', '적당'], ['hard', '힘들었어요']].map(([v, t]) => `<button class="chip" data-feel="${ei}:${v}" aria-pressed="${en.feel === v}">${t}</button>`).join('')}</div>` : ''}
-        <div class="row"><button class="btn sm" data-addset="${ei}">+ 세트 추가</button>${ex.type === 'c' ? '' : `<button class="btn sm ghost" data-wuone="${ei}">+ 워밍업</button><button class="btn sm ${en.pain && en.pain.length ? 'painon' : 'ghost'}" data-pain="${ei}">${en.pain && en.pain.length ? `통증: ${esc(en.pain.join(', '))}` : '통증 표시'}</button>`}</div>
+        <div class="row"><button class="btn sm" data-addset="${ei}">+ 세트 추가</button>${ex.type === 'c' ? '' : `<button class="btn sm ghost" data-wuone="${ei}">+ 워밍업</button><button class="btn sm ${en.pain && en.pain.length ? 'painon' : 'ghost'}" data-pain="${ei}">${en.pain && en.pain.length ? `통증: ${esc(painText(en))}` : '통증 표시'}</button>`}</div>
       </article>`;
     }).join('') : `<div class="card empty">${isToday ? '오늘' : '이 날'} 기록이 없어요.<br>아래 버튼으로 종목을 추가하세요.</div>`}
     <button class="btn primary wide" id="addEx">+ 종목 추가</button>
@@ -570,7 +574,7 @@ function renderLog(){
   $$('[data-swap]').forEach(b => b.onclick = () => {
     const en = store.day(k).entries[+b.dataset.swap], ex = exById(en.ex), sg = suggestNext(ex, sugLast(ex, k), en.sets.filter(s => !s.wu).length);
     if (!sg || !sg.swap) return;
-    en.ex = sg.swap; en.sets = store.clone(sg.sets); delete en.pain; delete en.goal; delete store.state.workouts[k].sample;
+    en.ex = sg.swap; en.sets = store.clone(sg.sets); delete en.pain; delete en.painSide; delete en.goal; delete store.state.workouts[k].sample;
     store.save(); renderLog(); toast(`${exById(sg.swap).name}(으)로 바꿨어요`);
   });
   $$('[data-wuadd]').forEach(b => b.onclick = () => {
@@ -717,29 +721,135 @@ function sugText(ex, s, n){
 }
 // 통증: key까지(포함) 이 종목을 한 기록 중 최근부터 연속으로 통증 표시한 횟수
 const PAIN = ['어깨', '팔꿈치', '손목', '허리', '무릎', '발목', '목', '기타'];
+// 통증 부위 글자: 좌우를 고른 곳은 ‘오른쪽 어깨’처럼 (entry.painSide = {어깨:'R'})
+function painText(en, sep = ', '){
+  const S = en.painSide || {};
+  return (en.pain || []).map(j => SIDE[S[j]] ? `${SIDE[S[j]]} ${j}` : j).join(sep);
+}
 function painRun(exId, key){
-  let n = 0, where = [];
+  let n = 0, where = '';
   for (const k of Object.keys(store.state.workouts).filter(x => x <= key).sort().reverse()){
     const e = store.state.workouts[k].entries.find(x => x.ex === exId && x.sets.length);
     if (!e) continue;
-    if (e.pain && e.pain.length){ n++; if (!where.length) where = e.pain; } else break;
+    if (e.pain && e.pain.length){ n++; if (!where) where = painText(e, '·'); } else break;
   }
   return {n, where};
 }
 function openPain(k, ei){
-  const en = store.day(k).entries[ei], ex = exById(en.ex), sel = new Set(en.pain || []);
-  openModal(`<div class="mtop"><h2>통증 표시</h2><button class="btn sm ghost" data-close>닫기</button></div>
+  const en = store.day(k).entries[ei], ex = exById(en.ex), sel = new Set(en.pain || []), side = {...(en.painSide || {})};
+  const sided = j => !NOSIDE.has(j) && j !== '기타';
+  const draw = () => openModal(`<div class="mtop"><h2>통증 표시</h2><button class="btn sm ghost" data-close>닫기</button></div>
     <p class="sub" style="line-height:1.6"><b>${esc(ex.name)}</b>을(를) 하면서 아프거나 찌릿했던 곳을 골라 주세요. 표시하면 다음번엔 무게를 올리지 않고, 2번 이어지면 무게를 낮추자고 제안해요.<br>근육이 뻐근한 건 괜찮지만, 관절이나 힘줄이 아프면 꼭 표시해 주세요.</p>
-    <div class="chips">${PAIN.map(x => `<button class="chip" data-p="${x}" aria-pressed="${sel.has(x)}">${x}</button>`).join('')}</div>
-    <div class="row"><button class="btn primary" id="pnOk">저장</button>${sel.size ? '<button class="btn" id="pnClr">통증 없음</button>' : ''}</div>`, p => {
-    $$('[data-p]', p).forEach(c => c.onclick = () => { const v = c.dataset.p; if (sel.has(v)) sel.delete(v); else sel.add(v); c.setAttribute('aria-pressed', sel.has(v)); });
+    <div class="chips wrap">${PAIN.map(x => `<button class="chip" data-p="${x}" aria-pressed="${sel.has(x)}">${x}</button>`).join('')}</div>
+    ${[...sel].filter(sided).length ? `<div class="stack" style="gap:6px"><span class="label">어느 쪽 (선택)</span>${PAIN.filter(j => sel.has(j) && sided(j)).map(j => `<div class="row"><span style="min-width:48px">${j}</span><div class="seg">${['L', 'R', 'B'].map(v => `<button data-ps="${j}:${v}" aria-pressed="${side[j] === v}">${SIDE[v]}</button>`).join('')}</div></div>`).join('')}</div>` : ''}
+    <div class="row"><button class="btn primary" id="pnOk">저장</button>${(en.pain || []).length ? '<button class="btn" id="pnClr">통증 없음</button>' : ''}</div>`, p => {
+    $$('[data-p]', p).forEach(c => c.onclick = () => { const v = c.dataset.p; if (sel.has(v)) sel.delete(v); else sel.add(v); draw(); });
+    $$('[data-ps]', p).forEach(c => c.onclick = () => { const [j, v] = c.dataset.ps.split(':'); side[j] = side[j] === v ? '' : v; draw(); });
     const save = () => {
-      if (sel.size) en.pain = PAIN.filter(x => sel.has(x)); else delete en.pain;
-      delete store.state.workouts[k].sample; store.save(); closeModal(); renderLog(); toast(sel.size ? '통증을 표시했어요' : '통증 표시를 지웠어요');
+      if (sel.size){
+        en.pain = PAIN.filter(x => sel.has(x));
+        const ps = {}; en.pain.forEach(j => { if (sided(j) && SIDE[side[j]]) ps[j] = side[j]; });
+        if (Object.keys(ps).length) en.painSide = ps; else delete en.painSide;
+      } else { delete en.pain; delete en.painSide; }
+      delete store.state.workouts[k].sample; store.save(); closeModal(); renderLog(); toast(sel.size ? `통증을 표시했어요 (${painText(en)})` : '통증 표시를 지웠어요');
     };
     $('#pnOk', p).onclick = save;
     const c = $('#pnClr', p); if (c) c.onclick = () => { sel.clear(); save(); };
   });
+  draw();
+}
+
+/* ---------- 부상: 운동과 따로 남기는 다친 곳 (일상에서 다친 것도) ---------- */
+// 진행 중이면 그 부위를 쓰는 종목에 경고, 무게·횟수 올리기 제안을 멈추고, 추천 운동에서 빼요
+const INJ_PARTS = ['어깨', '팔꿈치', '손목', '허리', '고관절', '무릎', '발목', '목', '기타'];
+const NOSIDE = new Set(['허리', '목']);
+const SIDE = {L:'왼쪽', R:'오른쪽', B:'양쪽'};
+const CAUSE = {ex:'운동 중', daily:'일상'};
+const NECK = ['neck_flexors', 'neck_extensors'];
+const sideOk = (part, side) => NOSIDE.has(part) || !SIDE[side] ? '' : side;
+const injName = x => x.part === '기타' ? `기타${x.note ? ` (${x.note.slice(0, 14)})` : ''}` : `${SIDE[x.side] ? SIDE[x.side] + ' ' : ''}${x.part}`;
+const injId = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const isKey = v => /^\d{4}-\d\d-\d\d$/.test(v || '');
+// k 날짜에 진행 중이던 부상 (회복일 당일부터는 빠짐)
+function injAt(k){ return store.injuries().filter(x => isKey(x.start) && x.start <= k && (x.status !== 'healed' || (x.end && x.end > k))); }
+// 종목이 쓰는 관절(+목). 주로 쓰면 1, 보조로 쓰면 0.5
+function jointsUse(ex){
+  const J = prep.jointsOf(ex, GROUPS);
+  if (ex.primary.some(g => NECK.includes(g))) J['목'] = 1;
+  else if (ex.secondary.some(g => NECK.includes(g)) || ex.primary.includes('upper_traps')) J['목'] = Math.max(J['목'] || 0, .5);
+  return J;
+}
+// 이 종목이 쓰는 부위에 k 날짜 기준 진행 중인 부상 (기타는 빼요)
+function injFor(ex, k){
+  if (!ex) return [];
+  const L = injAt(k).filter(x => x.part !== '기타'); if (!L.length) return [];
+  const J = jointsUse(ex);
+  return L.filter(x => (J[x.part] || 0) >= .5);
+}
+function injWarn(ex, k){
+  const L = injFor(ex, k); if (!L.length) return '';
+  return `<div class="injw">⚠ ${esc(L.map(injName).join(', '))} 부상 중이에요. ${ex.type === 'c' ? '아프면 쉬어도 돼요' : '이 종목은 무게·횟수를 올리지 않아요. 아프면 쉬어도 돼요'}</div>`;
+}
+function injEffect(x){
+  if (x.part === '기타') return '기타 부위는 종목 경고 없이 기록만 남아요';
+  const n = allEx().filter(e => e.type !== 'c' && (jointsUse(e)[x.part] || 0) >= .5).length;
+  return `이 부위를 쓰는 종목 ${n}개는 무게를 올리지 않고, 추천 운동에서 빠져요`;
+}
+function injuryCard(){
+  const k = dayKey(today()), all = store.injuries();
+  const on = all.filter(x => x.status !== 'healed'), past = all.filter(x => x.status === 'healed').sort((a, b) => (b.end || '') < (a.end || '') ? -1 : 1);
+  if (!all.length) return `<section class="card injc row between"><span class="sub" style="flex:1;min-width:160px">다친 곳이 있으면 남겨 두세요. 그 부위를 쓰는 종목은 무게를 올리지 않아요.</span><button class="btn sm" id="injAdd">+ 부상 추가</button></section>`;
+  const meta = x => [isKey(x.start) ? `${fmtMD(parseKey(x.start))}부터` : '', CAUSE[x.cause] || '', isKey(x.start) && x.start <= k ? `${Math.round((parseKey(k) - parseKey(x.start)) / 864e5) + 1}일째` : ''].filter(Boolean).join(' · ');
+  return `<section class="card stack injc"><div class="row between"><h2>부상</h2><button class="btn sm" id="injAdd">+ 부상 추가</button></div>
+    ${on.length ? on.map(x => `<div class="injrow"><div><b>⚠ ${esc(injName(x))}</b> <span class="sub">${esc(meta(x))}</span>${x.note && x.part !== '기타' ? `<div class="sub">${esc(x.note)}</div>` : ''}<div class="sub">${esc(injEffect(x))}</div></div>
+      <div class="row"><button class="btn sm" data-injheal="${x.id}">회복했어요</button><button class="btn sm ghost" data-injedit="${x.id}">고치기</button></div></div>`).join('') : '<p class="sub">지금 진행 중인 부상은 없어요.</p>'}
+    ${past.length ? `<details class="injpast"><summary>지난 부상 ${past.length}건</summary>${past.map(x => `<div class="row between"><span>${esc(injName(x))} <span class="sub">${isKey(x.start) ? esc(fmtMD(parseKey(x.start))) : ''}–${isKey(x.end) ? esc(fmtMD(parseKey(x.end))) : ''} · ${esc(CAUSE[x.cause] || '')}</span></span><button class="btn sm ghost" data-injedit="${x.id}">고치기</button></div>`).join('')}</details>` : ''}
+  </section>`;
+}
+function bindInjury(root){
+  const a = $('#injAdd', root); if (a) a.onclick = () => openInjury();
+  $$('[data-injedit]', root).forEach(b => b.onclick = () => openInjury(b.dataset.injedit));
+  $$('[data-injheal]', root).forEach(b => b.onclick = () => {
+    const x = store.injuries().find(y => y.id === b.dataset.injheal); if (!x) return;
+    const k = dayKey(today());
+    store.putInjury({...x, status:'healed', end:isKey(x.start) && x.start > k ? x.start : k}); render(); toast(`${injName(x)} 부상을 회복으로 바꿨어요`);
+  });
+}
+// 부상 추가·고치기. preset: 음성 기록에서 미리 채운 값, onSaved: 저장한 뒤 할 일
+function openInjury(id, preset = {}, onSaved){
+  const old = id ? store.injuries().find(x => x.id === id) : null, k0 = dayKey(today());
+  const D = {part:'어깨', side:'', start:k0, cause:'daily', note:'', status:'on', end:'', ...(old || preset)};
+  const draw = () => openModal(`<div class="mtop"><h2>${old ? '부상 고치기' : '부상 추가'}</h2><button class="btn sm ghost" data-close>닫기</button></div>
+    <div class="field"><span class="label">부위</span><div class="chips wrap">${INJ_PARTS.map(x => `<button class="chip" data-ip="${x}" aria-pressed="${D.part === x}">${x}</button>`).join('')}</div></div>
+    ${NOSIDE.has(D.part) ? '' : `<div class="field"><span class="label">어느 쪽</span><div class="seg">${['L', 'R', 'B'].map(v => `<button data-is="${v}" aria-pressed="${D.side === v}">${SIDE[v]}</button>`).join('')}</div></div>`}
+    <div class="field"><label for="iStart">시작일</label><input type="date" id="iStart" value="${esc(D.start)}" max="${k0}"></div>
+    <div class="field"><span class="label">원인</span><div class="seg">${Object.entries(CAUSE).map(([v, t]) => `<button data-ic="${v}" aria-pressed="${D.cause === v}">${t}</button>`).join('')}</div></div>
+    <div class="field"><label for="iNote">메모 ${D.part === '기타' ? '(어디인지 적어 주세요)' : '(선택)'}</label><input id="iNote" maxlength="60" value="${esc(D.note)}" placeholder="${D.part === '기타' ? '예: 오른쪽 엄지' : '예: 팔을 머리 위로 올릴 때 아파요'}"></div>
+    ${old ? `<div class="field"><span class="label">상태</span><div class="seg">${[['on', '진행 중'], ['healed', '회복']].map(([v, t]) => `<button data-ist="${v}" aria-pressed="${(D.status === 'healed' ? 'healed' : 'on') === v}">${t}</button>`).join('')}</div></div>
+      ${D.status === 'healed' ? `<div class="field"><label for="iEnd">회복일</label><input type="date" id="iEnd" value="${esc(D.end || k0)}" max="${k0}"></div>` : ''}` : ''}
+    <p class="sub" style="line-height:1.6">${D.part === '기타' ? '기타 부위는 종목 경고 없이 기록만 남아요.' : '진행 중이면 이 부위를 쓰는 종목에 경고가 뜨고, 무게·횟수를 올리자고 하지 않아요. 추천 운동에서도 빠져요.'}</p>
+    <div class="row"><button class="btn primary" id="iOk">저장</button>${old ? '<button class="btn danger" id="iDel">지우기</button>' : ''}</div>`, p => {
+    const keep = () => { const st = $('#iStart', p).value; if (st) D.start = st; D.note = $('#iNote', p).value.trim(); const e = $('#iEnd', p); if (e) D.end = e.value; };
+    $$('[data-ip]', p).forEach(b => b.onclick = () => { keep(); D.part = b.dataset.ip; if (NOSIDE.has(D.part)) D.side = ''; draw(); });
+    $$('[data-is]', p).forEach(b => b.onclick = () => { keep(); D.side = D.side === b.dataset.is ? '' : b.dataset.is; draw(); });
+    $$('[data-ic]', p).forEach(b => b.onclick = () => { keep(); D.cause = b.dataset.ic; draw(); });
+    $$('[data-ist]', p).forEach(b => b.onclick = () => { keep(); D.status = b.dataset.ist; if (D.status === 'healed' && !D.end) D.end = k0; draw(); });
+    $('#iOk', p).onclick = () => {
+      keep();
+      if (!isKey(D.start)){ toast('시작일을 골라 주세요'); return; }
+      if (D.part === '기타' && !D.note){ toast('기타 부위는 메모에 어디인지 적어 주세요'); return; }
+      const x = {id:old ? old.id : injId(), part:INJ_PARTS.includes(D.part) ? D.part : '기타', side:sideOk(D.part, D.side), start:D.start, cause:D.cause === 'ex' ? 'ex' : 'daily', note:D.note, status:D.status === 'healed' ? 'healed' : 'on'};
+      if (x.status === 'healed'){
+        x.end = isKey(D.end) ? D.end : k0;
+        if (x.end < x.start){ toast('회복일이 시작일보다 앞이에요'); return; }
+      }
+      store.putInjury(x); closeModal();
+      if (onSaved) onSaved(x);
+      render(); toast(old ? '부상 기록을 고쳤어요' : `${injName(x)} 부상을 남겼어요`);
+    };
+    const del = $('#iDel', p); if (del) del.onclick = () => confirmBox('부상 기록 지우기', `${esc(injName(old))} 기록을 지워요. 회복한 거라면 지우지 말고 ‘회복’으로 바꿔 두면 기록이 남아요.`, '지우기', () => { store.removeInjury(old.id); render(); toast('부상 기록을 지웠어요'); });
+  });
+  draw();
 }
 // 워밍업: 오늘 이 근육을 처음 쓰는 무게 종목이고 본 무게가 8kg 이상이면 가볍게 1~2세트
 function warmupFor(ex, sg, en, before = []){
@@ -903,7 +1013,7 @@ function suggestNext(ex, last, nOver){
   // 1) 통증 표시가 있으면 올리지 않음, 2번 이어지면 낮춤
   const pr = painRun(ex.id, last.key);
   if (pr.n){
-    const down = pr.n >= 2, where = pr.where.join('·');
+    const down = pr.n >= 2, where = pr.where;
     const head = `${down ? `${pr.n}번 연속` : '지난번'} ${where} 통증을 표시했어요.`;
     const tail = down ? ' 계속 아프면 이 종목은 쉬고 다른 종목으로 바꾸거나 진료를 받아 보세요' : ' 아프지 않으면 다음번부터 다시 올려요';
     let s1, act;
@@ -942,6 +1052,16 @@ function suggestNext(ex, last, nOver){
     else { const t0 = Math.min(...ss.map(x => +x.t || 0)); s1 = {t:down ? Math.max(5, Math.round(t0 * .8)) : t0}; }
     return {sets:Array.from({length:n}, () => ({...s1})), text:sugText(ex, s1, n),
       why:down ? `마지막으로 한 지 ${gap}일 지났어요. 몸이 다시 익숙해지도록 한 단계 낮춰서 시작해요` : `${gap}일 만이에요. 이번엔 올리지 않고 지난번 그대로 해요`};
+  }
+  // 3.5) 진행 중인 부상 부위를 쓰는 종목: 올리지 않고 지난번 그대로
+  const inj = injFor(ex, dayKey(ui.logDate));
+  if (inj.length){
+    let s1;
+    if (ex.type === 'wr'){ const w = Math.max(...ss.map(x => +x.w || 0)); s1 = {w, r:Math.min(...ss.filter(x => (+x.w || 0) === w).map(x => +x.r || 0))}; }
+    else if (ex.type === 'r'){ const w = Math.max(...ss.map(x => +x.w || 0)); s1 = {r:Math.min(...ss.map(x => +x.r || 0))}; if (w) s1.w = w; }
+    else s1 = {t:Math.min(...ss.map(x => +x.t || 0))};
+    return {sets:Array.from({length:n}, () => ({...s1})), text:sugText(ex, s1, n), inj:true,
+      why:`${inj.map(injName).join('·')} 부상 중이에요. 무게와 횟수를 올리지 않고 지난번 그대로 해요. 아프면 이 종목은 쉬어도 돼요`};
   }
   // 4) 지난번 '힘들었어요': 올리지 않고 그대로 (편해질 때까지)
   if (last.feel === 'hard'){
@@ -1158,7 +1278,7 @@ function buildRecommend(k){
   const today_ = store.state.workouts[k];
   const already = new Set(today_ ? today_.entries.map(e => e.ex) : []);
   const done = new Set(store.recentExercises(60));
-  const pool = allEx().filter(e => e.type !== 'c' && avail(e) && !already.has(e.id) && e.primary.length && safeToRec(e, done) && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n);
+  const pool = allEx().filter(e => e.type !== 'c' && avail(e) && !already.has(e.id) && e.primary.length && safeToRec(e, done) && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n && !injFor(e, k).length);
   const base = atOffice() || deloadOn(k) || mode === 'light' ? 2 : 3;
   const picks = [], usedPrimary = new Set(), skip = new Set();
   let total = 0, rnd = recSeed * 9301 + 49297;
@@ -1279,10 +1399,21 @@ const VDONE = 'muscle.inboxDone';
 const vDone = () => { try { return JSON.parse(localStorage.getItem(VDONE)) || []; } catch (e) { return []; } };
 const vMark = (name, on) => { const L = vDone().filter(x => x !== name); if (on) L.push(name); localStorage.setItem(VDONE, JSON.stringify(L.slice(-200))); };
 ui.inbox = [];
+// 음성 부상 기록: {"injury":{part, side, cause, note, start}} 또는 {"heal":{part, side, end}}
+const SIDE_IN = {L:'L', R:'R', B:'B', '왼쪽':'L', '오른쪽':'R', '양쪽':'B'};
+function vInj(o, date){
+  const raw = String(o.part || '').trim(), part = INJ_PARTS.includes(raw) ? raw : '기타';
+  const note = String(o.note || '').trim() || (part === '기타' && raw && raw !== '기타' ? raw : '');
+  return {part, side:sideOk(part, SIDE_IN[o.side] || ''), note:note.slice(0, 60), cause:['ex', '운동', '운동 중'].includes(o.cause) ? 'ex' : 'daily',
+    start:isKey(o.start) ? o.start : date, end:isKey(o.end) ? o.end : date};
+}
+function healMatches(h){ return store.injuries().filter(x => x.status !== 'healed' && x.part === h.part && (!h.side || !x.side || x.side === h.side)); }
 function vPrep(f){
   if (f.err) return {...f};
   const D = f.data || {}, m = /^(\d{4})(\d\d)(\d\d)/.exec(f.name);
   const date = /^\d{4}-\d\d-\d\d$/.test(D.date || '') ? D.date : m ? `${m[1]}-${m[2]}-${m[3]}` : dayKey(today());
+  if (D.injury && typeof D.injury === 'object') return {...f, date, said:D.said || '', kind:'inj', inj:vInj(D.injury, date), items:[]};
+  if (D.heal && typeof D.heal === 'object') return {...f, date, said:D.said || '', kind:'heal', heal:vInj(D.heal, date), items:[]};
   const recent = store.recentExercises(80);
   const items = (Array.isArray(D.items) ? D.items : []).map(it => { const r = voice.match(it.name, allEx(), recent, VAR); return {name:String(it.name || ''), id:r.id || null, cands:r.cands || [], sets:it.sets}; });
   return {...f, date, said:D.said || '', items};
@@ -1306,6 +1437,7 @@ function inboxCard(){
   if (!ui.inbox.length) return '';
   return `<section class="card stack voice"><div class="row between"><h2>🎙 음성 기록 ${ui.inbox.length}건</h2>${ui.inbox.filter(vReady).length > 1 ? `<button class="btn sm primary" id="vAll">모두 기록하기 (${ui.inbox.filter(vReady).length}건)</button>` : ''}</div>${ui.inbox.map((f, fi) => {
     if (f.err) return `<div class="vfile"><div class="sub">${esc(f.name)}: ${esc(f.err)}</div><div class="row"><button class="btn sm ghost" data-vdrop="${fi}">버리기</button></div></div>`;
+    if (f.kind) return vInjHtml(f, fi);
     let ready = f.items.length > 0, nsets = 0;
     const rows = f.items.map((it, ii) => {
       const at = `${fi}:${ii}`;
@@ -1323,9 +1455,27 @@ function inboxCard(){
   }).join('')}<p class="sub">같은 날 같은 종목이 이미 있으면 그 종목에 세트를 더해요. 넣은 뒤 기록 화면에서 고칠 수 있어요.</p></section>`;
 }
 const norm2 = x => voice.norm(x);
+function vInjHtml(f, fi){
+  const head = `<div class="row between"><b>${esc(fmtFull(parseKey(f.date)))}</b>${f.said ? `<span class="sub">“${esc(f.said)}”</span>` : ''}</div>`;
+  if (f.kind === 'inj'){
+    const x = f.inj, dup = store.injuries().some(y => y.status !== 'healed' && y.part === x.part && (y.side || '') === (x.side || ''));
+    return `<div class="vfile">${head}<div class="vit"><span>🩹 <b>부상 추가</b> ${esc(injName(x))} · ${esc(fmtMD(parseKey(x.start)))}부터 · ${esc(CAUSE[x.cause])}${x.note && x.part !== '기타' ? ` · ${esc(x.note)}` : ''}</span></div>
+      ${dup ? '<div class="warn">이미 진행 중인 같은 부상이 있어요</div>' : ''}${!NOSIDE.has(x.part) && x.part !== '기타' && !x.side ? '<div class="warn">어느 쪽인지 정해지지 않았어요. ‘고쳐서 넣기’로 고를 수 있어요</div>' : ''}
+      <div class="row"><button class="btn sm primary" data-viadd="${fi}">부상 추가하기</button><button class="btn sm" data-viedit="${fi}">고쳐서 넣기</button><button class="btn sm ghost" data-vdrop="${fi}">버리기</button></div></div>`;
+  }
+  const h = f.heal, M = healMatches(h);
+  return `<div class="vfile">${head}<div class="vit"><span>🩹 <b>회복</b> ${esc(injName(h))} · 회복일 ${esc(fmtMD(parseKey(h.end)))}</span></div>
+    ${M.length ? `<div class="row">${M.map(x => `<button class="btn sm primary" data-viheal="${fi}:${x.id}">${M.length > 1 ? `${esc(injName(x))}(${isKey(x.start) ? esc(fmtMD(parseKey(x.start))) : ''}부터) ` : ''}회복으로 바꾸기</button>`).join('')}<button class="btn sm ghost" data-vdrop="${fi}">버리기</button></div>`
+      : `<div class="warn">진행 중인 ${esc(injName(h))} 부상이 없어요</div><div class="row"><button class="btn sm ghost" data-vdrop="${fi}">버리기</button></div>`}</div>`;
+}
+// 처리한 음성 기록 파일: 다시 안 넣게 기억하고 저장소에서 지움
+function vFinish(f){
+  vMark(f.name, true); ui.inbox = ui.inbox.filter(x => x !== f);
+  sync.inboxDelete(f.name, f.sha).then(ok => ok && vMark(f.name, false), () => {});
+}
 // 종목이 모두 정해지고 넣을 세트가 1개 이상이면 넣을 수 있음
 function vReady(f){
-  if (f.err || !f.items.length) return false;
+  if (f.err || f.kind || !f.items.length) return false;
   let n = 0;
   for (const it of f.items){ const ex = it.id && exById(it.id); if (!ex) return false; n += voice.toSets(ex, it.sets).length; }
   return n > 0;
@@ -1353,6 +1503,21 @@ function bindInbox(root){
     const f = ui.inbox[+b.dataset.vok]; if (!f) return;
     const n = vRecord(f); store.save(); render();
     toast(`${fmtMD(parseKey(f.date))} 기록에 ${n}세트를 넣었어요`);
+  });
+  $$('[data-viadd]', root).forEach(b => b.onclick = () => {
+    const f = ui.inbox[+b.dataset.viadd]; if (!f || f.kind !== 'inj') return;
+    const x = {...f.inj, id:injId(), status:'on'}; delete x.end;
+    store.putInjury(x); vFinish(f); render(); toast(`${injName(x)} 부상을 남겼어요`);
+  });
+  $$('[data-viedit]', root).forEach(b => b.onclick = () => {
+    const f = ui.inbox[+b.dataset.viedit]; if (!f || f.kind !== 'inj') return;
+    const pre = {...f.inj}; delete pre.end;
+    openInjury(null, pre, () => vFinish(f));
+  });
+  $$('[data-viheal]', root).forEach(b => b.onclick = () => {
+    const [fi, id] = b.dataset.viheal.split(':'), f = ui.inbox[+fi], x = store.injuries().find(y => y.id === id); if (!f || !x) return;
+    const end = isKey(x.start) && f.heal.end < x.start ? x.start : f.heal.end;
+    store.putInjury({...x, status:'healed', end}); vFinish(f); render(); toast(`${injName(x)} 부상을 회복으로 바꿨어요`);
   });
   const all = $('#vAll', root);
   if (all) all.onclick = () => {
