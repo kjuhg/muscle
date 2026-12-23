@@ -3,7 +3,7 @@ import {HOME_EQUIP} from './data-muscles.js';
 import {dayKey} from './dates.js';
 
 const KEY = 'muscle.v1';
-const fresh = () => ({v:1, workouts:{}, custom:[], routines:[], injuries:[], settings:{goal:'hypertrophy', equip:[...HOME_EQUIP], targets:{}}});
+const fresh = () => ({v:1, workouts:{}, custom:[], routines:[], injuries:[], skip:[], settings:{goal:'hypertrophy', equip:[...HOME_EQUIP], targets:{}}});
 
 function load(){
   try {
@@ -65,6 +65,7 @@ export function merge(L, R){
   const pick = (f, mk) => { const r = (rm[mk] || 0) > (lm[mk] || 0); out[f] = r ? R[f] : L[f]; out._m[mk] = Math.max(lm[mk] || 0, rm[mk] || 0); };
   pick('settings', 's'); pick('routines', 'r'); pick('custom', 'c');
   out.injuries = mergeInjuries(L.injuries, R.injuries);
+  out.skip = mergeSkip(L.skip, R.skip);
   out.settings = {...fresh().settings, ...(out.settings || {})};
   out.routines = out.routines || []; out.custom = out.custom || [];
   return out;
@@ -79,6 +80,25 @@ function mergeInjuries(A, B){
   const key = x => `${x.start || ''}|${x.id}`;   // 늘 같은 순서로 (기기끼리 순서만 달라서 계속 다시 올리는 일이 없게)
   return [...m.values()].sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
 }
+// 추천에서 뺀 종목 합치기: 종목마다(id) 더 나중에 바꾼 쪽(u)을 씀. 다시 넣으면 {id, off:false, u}로 남겨서 다른 기기에서 다시 빠지지 않게 해요
+function mergeSkip(A, B){
+  const m = new Map();
+  [...(Array.isArray(A) ? A : []), ...(Array.isArray(B) ? B : [])].forEach(x => {
+    if (!x || !x.id) return;
+    const o = m.get(x.id); if (!o || (x.u || 0) > (o.u || 0)) m.set(x.id, x);
+  });
+  return [...m.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+// ---- 추천에서 뺀 종목: {id, off:true|false, u, at:'YYYY-MM-DD'} — 직접 고르는 건 그대로 돼요
+export const skippedIds = () => (state.skip || []).filter(x => x && x.off).map(x => x.id);
+export const isSkipped = id => (state.skip || []).some(x => x && x.id === id && x.off);
+export function setSkip(id, off){
+  const at = off ? dayKey(new Date()) : undefined;
+  state.skip = (state.skip || []).filter(y => y && y.id !== id);
+  state.skip.push(off ? {id, off:true, at, u:Date.now()} : {id, off:false, u:Date.now()});
+  save();
+}
+
 // ---- 부상 (운동 기록과 따로): {id, part, side:'L'|'R'|'B'|'', start, cause:'ex'|'daily', note, status:'on'|'healed', end, u}
 export const injuries = () => (state.injuries || []).filter(x => x && !x.del);
 export function putInjury(x){
@@ -136,7 +156,8 @@ export function importText(text){
 }
 export function resetAll(){
   const gone = injuries().map(x => ({id:x.id, del:true, u:Date.now()}));   // 다른 기기에서 되살아나지 않게
-  state = fresh(); state.injuries = gone; save();
+  const back = skippedIds().map(id => ({id, off:false, u:Date.now()}));
+  state = fresh(); state.injuries = gone; state.skip = back; save();
 }
 export function removeSample(){
   Object.keys(state.workouts).forEach(k => { if (state.workouts[k].sample) delete state.workouts[k]; });

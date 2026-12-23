@@ -360,3 +360,8 @@ input[type=date]{background:var(--panel2);border:1px solid var(--line2);border-r
 .injpast summary{cursor:pointer;color:var(--mute);font-size:13px;padding:2px 0}
 .injpast > div{padding:6px 0;border-top:1px solid var(--line)}
 .injw{color:#f0b44c;font-size:13px;line-height:1.5}
+
+/* 추천에서 빼기 */
+.ritem .rsub{align-items:flex-start;gap:8px}
+.ritem .rsub .sub{flex:1;min-width:0}
+.ritem .rskip{flex:none;font-size:12px;padding:4px 8px}

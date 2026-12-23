@@ -103,7 +103,7 @@ function sugLast(ex, k){
 }
 function recommend(group, n = 2){
   const k = dayKey(today());
-  return allEx().filter(e => e.type !== 'c' && e.primary.includes(group) && avail(e) && !injFor(e, k).length).slice(0, n);
+  return allEx().filter(e => e.type !== 'c' && e.primary.includes(group) && avail(e) && !store.isSkipped(e.id) && !injFor(e, k).length).slice(0, n);
 }
 
 function balanceCard(){
@@ -679,7 +679,7 @@ function filterEx(q, cat, own){
 }
 function exItem(e, attr, v, n){
   if (v) return `<button class="exitem" ${attr}="${e.id}"><span class="t"><b>${esc(v.name)}</b><span>${esc(VAR[e.id].label)}${n > 1 ? ` 외 변형 ${n - 1}개` : ''} · ${esc(muscleText(e.primary, 2))}</span></span></button>`;
-  return `<button class="exitem" ${attr}="${e.id}"><span class="t"><b>${esc(e.name)}</b><span>${e.type === 'c' ? '유산소' : esc(muscleText(e.primary, 2))} · ${esc(equipText(e))}</span></span>${e.custom ? '<span class="tag">직접 추가</span>' : ''}</button>`;
+  return `<button class="exitem" ${attr}="${e.id}"><span class="t"><b>${esc(e.name)}</b><span>${e.type === 'c' ? '유산소' : esc(muscleText(e.primary, 2))} · ${esc(equipText(e))}</span></span>${store.isSkipped(e.id) ? '<span class="tag">추천 뺌</span>' : ''}${e.custom ? '<span class="tag">직접 추가</span>' : ''}</button>`;
 }
 function openPicker(opt = {}){
   const onPick = opt.onPick || (id => { addEntry(id); closeModal(); renderLog(); toast(`${exById(id).name} 추가`); });
@@ -988,7 +988,7 @@ function plateauTip(p){
 function plateauAlts(p){
   if (p.weeks < 6 || p.L) return [];
   const g = p.ex.primary[0];
-  return allEx().filter(e => e.type !== 'c' && e.id !== p.ex.id && avail(e) && e.primary[0] === g && !famOf(e.id).L).slice(0, 2);
+  return allEx().filter(e => e.type !== 'c' && e.id !== p.ex.id && avail(e) && !store.isSkipped(e.id) && e.primary[0] === g && !famOf(e.id).L).slice(0, 2);
 }
 function plateauCard(){
   const ps = plateaus(); if (!ps.length) return '';
@@ -1278,7 +1278,7 @@ function buildRecommend(k){
   const today_ = store.state.workouts[k];
   const already = new Set(today_ ? today_.entries.map(e => e.ex) : []);
   const done = new Set(store.recentExercises(60));
-  const pool = allEx().filter(e => e.type !== 'c' && avail(e) && !already.has(e.id) && e.primary.length && safeToRec(e, done) && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n && !injFor(e, k).length);
+  const pool = allEx().filter(e => e.type !== 'c' && avail(e) && !store.isSkipped(e.id) && !already.has(e.id) && e.primary.length && safeToRec(e, done) && !e.primary.some(g => tired.has(g)) && !painRun(e.id, dayKey(addDays(parseKey(k), -1))).n && !injFor(e, k).length);
   const base = atOffice() || deloadOn(k) || mode === 'light' ? 2 : 3;
   const picks = [], usedPrimary = new Set(), skip = new Set();
   let total = 0, rnd = recSeed * 9301 + 49297;
@@ -1345,11 +1345,18 @@ function bindMin(root, after){
 function recList(R){
   return `<ol class="rlist">${R.picks.map(p => `<li class="ritem">
       <div class="row between"><label class="rpick"><input type="checkbox" data-rpick="${p.ex.id}" checked><b>${esc(p.ex.name)}</b></label><span class="num sub">${p.sets.length}세트 · ${fmtMin(p.sec)}</span></div>
-      <div class="sub">${esc(p.plan)}${p.wu ? ' · 워밍업 포함' : ''}${p.why ? ` · ${esc(p.why)}` : ''}</div>
+      <div class="row between rsub"><span class="sub">${esc(p.plan)}${p.wu ? ' · 워밍업 포함' : ''}${p.why ? ` · ${esc(p.why)}` : ''}</span><button class="btn sm ghost rskip" data-rskip="${p.ex.id}" aria-label="${esc(p.ex.name)} 추천에서 빼기">추천에서 빼기</button></div>
       <details class="how"><summary>어떻게 하나요?</summary>${howBlock(p.ex)}</details></li>`).join('')}</ol>`;
 }
 function recEmpty(){
   return atOffice() ? '사무실에서 채울 수 있는 근육은 다 채웠거나 쉬어야 해요. 나머지는 집에서 채워요.' : '쉬어야 할 근육만 남았어요. 오늘은 쉬거나 가볍게 걸어요.';
+}
+// 추천에서 빼기: 다음부터 추천에 안 나오고, 설정의 "추천에서 뺀 종목"에서 다시 넣을 수 있어요
+function bindSkip(root, again){
+  $$('[data-rskip]', root).forEach(b => b.onclick = () => {
+    const e = exById(b.dataset.rskip); store.setSkip(b.dataset.rskip, true); again();
+    toast(`${e ? e.name : '이 종목'}은(는) 추천에서 뺐어요. 설정에서 다시 넣을 수 있어요`);
+  });
 }
 // 루틴 중 고른 종목만 (체크 해제한 건 빼요)
 const picked = (root, R) => R.picks.filter(p => { const c = $(`[data-rpick="${p.ex.id}"]`, root); return !c || c.checked; });
@@ -1562,6 +1569,7 @@ function bindToday(root){
   const lg = $('#tdLog', root); if (lg) lg.onclick = () => { ui.logDate = today(); go('log'); };
   const mr = $('#tdMore', root); if (mr) mr.onclick = () => { ui.recMore = k; renderHome(); };
   if ($('[data-radd]', root)) bindPick(root, buildRecommend(k), k);
+  bindSkip(root, renderHome);
   const ag = $('#tdAgain', root); if (ag) ag.onclick = () => nextCombo(k, renderHome);
   bindMin(root, renderHome);
 }
@@ -1573,7 +1581,7 @@ function openRecommend(){
     ${R.picks.length ? `<p class="sub" style="line-height:1.6">${esc(recReason(R))}</p>${recList(R)}
       <div class="row"><button class="btn primary" data-radd data-all="기록에 넣기">기록에 넣기</button><button class="btn" id="recAgain">다른 조합</button></div>`
     : `<div class="card empty">${recEmpty()}</div>`}`, p => {
-    bindPick(p, R, k);
+    bindPick(p, R, k); bindSkip(p, openRecommend);
     const ag = $('#recAgain', p); if (ag) ag.onclick = () => nextCombo(k, openRecommend);
     bindPlace(p, openRecommend); bindMin(p, openRecommend);
   });
@@ -2011,9 +2019,11 @@ function openExDetail(id, opt = {}){
     ${opt.inLog || opt.howFirst ? '' : howBlock(e)}
     ${(() => { const L = ladderOf(id); return L ? `<div class="label">운동 단계 (${L.pos + 1}/${L.len})</div><div class="ladder">${L.steps.map(([x, up], i) => `<span class="chip"${i === L.pos ? ' aria-pressed="true"' : ''}>${esc(exById(x).name)} <span class="sub">${up}${exById(x).type === 't' ? '초' : '회'}</span></span>`).join('<span class="sub">→</span>')}</div><p class="sub">맨몸으로 하면 모든 세트를 적힌 만큼 했을 때, 덤벨을 들면 가장 무거운 덤벨(${MAXW.db}kg)로 목표 횟수를 채웠을 때 다음 단계를 제안해요. 다음 단계로 넘어가면 무게가 내려가도 발전으로 쳐요.</p>` : ''; })()}
     ${last ? `<div class="label">최근 기록</div><div class="prev" style="font-size:13px">${esc(fmtMD(parseKey(last.key)))} · ${last.sets.map(s => esc(setText(e, s))).join(' · ')}</div>` : ''}
-    <div class="row">${opt.inLog ? '' : '<button class="btn primary" id="xAdd">오늘 기록에 추가</button>'}${last ? '<button class="btn" id="xGrow">성장 그래프</button>' : ''}${e.custom ? '<button class="btn danger" id="xDel">이 종목 삭제</button>' : ''}</div>`, p => {
+    <div class="row">${opt.inLog ? '' : '<button class="btn primary" id="xAdd">오늘 기록에 추가</button>'}${last ? '<button class="btn" id="xGrow">성장 그래프</button>' : ''}${e.type === 'c' ? '' : `<button class="btn" id="xSkip">${store.isSkipped(id) ? '추천에 다시 넣기' : '추천에서 빼기'}</button>`}${e.custom ? '<button class="btn danger" id="xDel">이 종목 삭제</button>' : ''}</div>`, p => {
     drawExFig(e, $('#xFig', p));
     $$('[data-dvar]', p).forEach(b => b.onclick = () => openExDetail(b.dataset.dvar, opt));
+    const xs = $('#xSkip', p); if (xs) xs.onclick = () => { const off = !store.isSkipped(id); store.setSkip(id, off); render(); openExDetail(id, opt);
+      toast(off ? `${e.name}은(는) 추천에서 뺐어요. 직접 골라 기록하는 건 돼요` : `${e.name}을(를) 추천에 다시 넣었어요`); };
     const gb = $('#xGrow', p); if (gb) gb.onclick = () => { ui.growEx = id; ui.growMetric = null; closeModal(); go('grow'); };
     const xa = $('#xAdd', p); if (xa) xa.onclick = () => { ui.logDate = today(); addEntry(id); closeModal(); go('log'); toast(`오늘 기록에 ${e.name} 추가`); };
     const del = $('#xDel', p); if (del) del.onclick = () => confirmBox('종목 삭제', `${esc(e.name)}을(를) 목록에서 지울까요? 이미 한 기록은 남지만 근육 분석에서는 빠져요.`, '지우기', () => {
@@ -2102,6 +2112,9 @@ function renderSet(){
     <section class="card stack"><h2>가진 장비</h2><p class="sub">추천 종목과 "내 장비만" 거르기에 써요. 맨몸 운동은 항상 포함돼요.</p>
       <div class="musclepick">${Object.entries(EQUIP).filter(([k]) => k !== 'bw').map(([k, v]) => `<label class="check" style="padding:4px 10px 4px 0"><input type="checkbox" name="eq" value="${k}" ${s.equip.includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}</div>
     </section>
+    <section class="card stack"><h2>추천에서 뺀 종목</h2><p class="sub">오늘의 루틴·추천 운동·부위별 추천에 나오지 않아요. 직접 골라 기록하는 건 그대로 돼요. 추천 목록이나 종목 설명의 “추천에서 빼기”로 뺄 수 있어요.</p>
+      ${(() => { const L = (store.state.skip || []).filter(x => x && x.off); return L.length ? `<div class="contrib">${L.map(x => `<div><span>${esc((exById(x.id) || {name:x.id}).name)}${x.at ? ` <span class="num sub">${esc(fmtMD(parseKey(x.at)))}부터</span>` : ''}</span><button class="btn sm ghost" data-skipback="${esc(x.id)}">다시 넣기</button></div>`).join('')}</div>` : '<p class="sub">뺀 종목이 없어요.</p>'; })()}
+    </section>
     <section class="card stack"><h2>루틴</h2><p class="sub">저장한 루틴 ${store.state.routines.length}개. 기록 화면의 “루틴 불러오기”로도 열 수 있어요.</p>
       <div class="row"><button class="btn sm" id="sRout">루틴 관리</button></div></section>
     <section class="card stack"><h2>근육별 목표</h2>
@@ -2124,6 +2137,7 @@ function renderSet(){
   $$('input[name=goal]').forEach(r => r.onchange = () => { s.goal = r.value; store.save(); toast(`목표: ${GOALS[r.value].name}`); });
   $$('input[name=eq]').forEach(c => c.onchange = () => { s.equip = $$('input[name=eq]:checked').map(x => x.value); store.save(); });
   $('#sRout').onclick = openRoutines;
+  $$('[data-skipback]').forEach(b => b.onclick = () => { const x = exById(b.dataset.skipback); store.setSkip(b.dataset.skipback, false); renderSet(); toast(`${x ? x.name : '그 종목'}을(를) 추천에 다시 넣었어요`); });
   $$('[data-pw]').forEach(b => b.onclick = () => { s.perWeek = +b.dataset.pw; store.save(); renderSet(); toast(`집 운동 목표: 주 ${b.dataset.pw}번`); });
   $('#sDeload').onclick = () => { const wk = dayKey(weekStart(today())), on = deloadOn(wk);
     s.deload = on ? (s.deload || []).filter(x => x !== wk) : [...(s.deload || []), wk]; store.save(); renderSet(); toast(on ? '쉬어가는 주를 취소했어요' : '이번 주는 쉬어가는 주예요'); };
