@@ -49,6 +49,11 @@
   <div class="mback" data-close></div>
   <div class="mpanel gut" role="dialog" aria-modal="true" id="mpanel"></div>
 </div>
+<section id="motion" class="viewer motion" hidden aria-label="3D 동작 보기">
+  <header class="vhead gut"><button class="icon" id="mvClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="mvTitle"></h2></header>
+  <div class="mvbox" id="mvBox"></div>
+  <p class="mvmsg" id="mvMsg" hidden>아직 열리지 않았어요. 인터넷 연결을 확인하고, 닫았다가 다시 눌러 주세요.</p>
+</section>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>

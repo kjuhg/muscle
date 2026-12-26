@@ -137,7 +137,20 @@ function closeModal(){ $('#modal').hidden = true; $('#mpanel').innerHTML = ''; }
 $('#modal').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
 // 자세 점검: 버튼은 종목 설명 안에 있어요 (기록 화면·종목 상세 어디서나)
 document.addEventListener('click', e => { const b = e.target.closest('[data-posecheck]'); if (!b) return; const x = exById(b.dataset.posecheck); import('./pose.js').then(m => m.openPose(x ? x.name : '스쿼트')); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (!$('#modal').hidden) closeModal(); else if (!$('#viewer').hidden) closeViewer(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (!$('#motion').hidden) closeMotion(); else if (!$('#modal').hidden) closeModal(); else if (!$('#viewer').hidden) closeViewer(); } });
+/* ---------- 3D 동작 보기: 누를 때만 motion 폴더를 불러옴 (기록과는 관계없음) ---------- */
+const MOTION3D = new Set(['pullup','negative_pullup','chinup','neutral_pullup','scap_pullup','db_shoulder_press','db_lateral_raise','db_curl','hammer_curl','db_overhead_ext','pushup','bw_squat','db_rdl','db_bent_row','hip_bridge','dead_hang','db_rear_delt_fly','knee_pushup','db_floor_press','pike_pushup','db_kickback','goblet_squat','sumo_squat','plank','crunch','reverse_crunch','hanging_knee_raise','superman','db_row','reverse_lunge','bulgarian_split','dead_bug','bird_dog']);
+let motionTimer = 0;
+function openMotion(id, name){
+  $('#mvTitle').textContent = name; $('#motion').hidden = false; $('#mvMsg').hidden = true;
+  const f = document.createElement('iframe'); f.title = name + ' 3D 동작'; f.src = 'motion/index.html#app-' + id;
+  $('#mvBox').replaceChildren(f); $('#mvClose').focus();
+  clearTimeout(motionTimer); motionTimer = setTimeout(() => $('#mvMsg').hidden = false, 20000);
+}
+function closeMotion(){ clearTimeout(motionTimer); $('#motion').hidden = true; $('#mvBox').replaceChildren(); }
+addEventListener('message', e => { if (e.data === 'motion-ready'){ clearTimeout(motionTimer); $('#mvMsg').hidden = true; } });
+$('#mvClose').onclick = closeMotion;
+document.addEventListener('click', e => { const b = e.target.closest('[data-motion]'); if (!b) return; const x = exById(b.dataset.motion); if (x) openMotion(x.id, x.name); });
 function confirmBox(title, text, okLabel, onOk, danger = true){
   openModal(`<div class="mtop"><h2>${esc(title)}</h2></div><p class="sub" style="font-size:14px;line-height:1.6">${text}</p>
     <div class="row"><button class="btn ${danger ? 'danger' : 'primary'}" id="cOk">${esc(okLabel)}</button><button class="btn ghost" data-close>취소</button></div>`,
@@ -2000,7 +2013,7 @@ function exAnim(e){
 }
 function howBlock(e){
   const D = DESC[e.id];
-  return `<div class="exdesc">${exAnim(e)}${D ? `<div class="label">하는 법</div><p>${esc(D.how)}</p><div class="label">요령</div><p>${esc(D.tip)}</p>` : '<p class="sub">이 종목은 설명이 없어요. 영상으로 확인해 보세요.</p>'}<div class="row">${videoLink(e)}${POSE_EX.has(e.id) ? `<button class="btn sm" data-posecheck="${e.id}">자세 점검 (시험판)</button>` : ''}</div>${IMG[e.id] ? `<div class="credit">${IMG_CREDIT[IMG[e.id]]}</div>` : ''}</div>`;
+  return `<div class="exdesc">${exAnim(e)}${D ? `<div class="label">하는 법</div><p>${esc(D.how)}</p><div class="label">요령</div><p>${esc(D.tip)}</p>` : '<p class="sub">이 종목은 설명이 없어요. 영상으로 확인해 보세요.</p>'}<div class="row">${videoLink(e)}${MOTION3D.has(e.id) ? `<button class="btn sm" data-motion="${e.id}">3D 동작 보기</button>` : ''}${POSE_EX.has(e.id) ? `<button class="btn sm" data-posecheck="${e.id}">자세 점검 (시험판)</button>` : ''}</div>${IMG[e.id] ? `<div class="credit">${IMG_CREDIT[IMG[e.id]]}</div>` : ''}</div>`;
 }
 function openExDetail(id, opt = {}){
   const e = exById(id), last = store.lastFor(id, '9999');
