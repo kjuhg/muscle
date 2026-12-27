@@ -183,7 +183,7 @@ $('pos').oninput=e=>{ setPlay(false); scrub=e.target.value/1000; };
 function press(sel,b){ all(sel).forEach(x=>x.setAttribute('aria-pressed',x===b)); }
 all('[data-speed]').forEach(b=>b.onclick=()=>{ press('[data-speed]',b); speed=+b.dataset.speed; });
 const VIEW={front:.35,side:1.45,back:Math.PI-.4}; let fly=null;
-const vis=v=>{ const w=stage.clientWidth/stage.clientHeight||1,[hi,lo]=MO.range,W=v==='side'?(MO.wide||1.0):MO.gear==='db'?1.35:1.15; return {d:Math.max((hi-lo+.10)/2/Math.tan(rad(16)),W/2/Math.tan(rad(16))/w)*1.05,cy:(hi+lo)/2}; };
+const vis=v=>{ const w=stage.clientWidth/stage.clientHeight||1,[hi,lo]=MO.range,W=v==='side'?(MO.wide||1.0):MO.wideF||(MO.gear==='db'?1.35:1.15); return {d:Math.max((hi-lo+.10)/2/Math.tan(rad(16)),W/2/Math.tan(rad(16))/w)*1.05,cy:(hi+lo)/2}; };
 function view(v,now){ side=v; press('[data-view]',all('[data-view]').find(b=>b.dataset.view===v)); const {d,cy}=vis(v),a=VIEW[v],up=MO.bar?.10:.32;
   setTrap(false); const T=new THREE.Vector3(0,cy,0),P=new THREE.Vector3(Math.sin(a)*d,cy+up,Math.cos(a)*d); if(now){ctl.target.copy(T);camera.position.copy(P);fly=null;} else fly={T,a0:Math.atan2(camera.position.x-ctl.target.x,camera.position.z-ctl.target.z),a1:a,d0:Math.hypot(camera.position.x-ctl.target.x,camera.position.z-ctl.target.z),d,y0:camera.position.y,y1:cy+up,T0:ctl.target.clone(),k:0}; }
 const rad=x=>x*Math.PI/180;
