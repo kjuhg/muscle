@@ -32,6 +32,11 @@ const INFO = {
   rectus_abdominis:{n:'복직근',t:'배 앞쪽. 갈비뼈와 골반을 가까이 당겨 몸을 말고, 허리가 꺾이지 않게 버팁니다.',c:'#ff6a3c',v:'front'},
   obliques:{n:'복사근',t:'옆구리. 몸을 말거나 비트는 것을 돕고, 몸통이 틀어지지 않게 버팁니다.',c:'#c3e62e',v:'front'},
   erector_spinae:{n:'척추기립근',t:'등뼈 옆 세로 근육. 허리를 펴고, 굽지 않게 버팁니다.',c:'#35d0ff',v:'back',deep:1},
+  glute_med:{n:'중둔근',t:'엉덩이 옆 근육. 다리를 옆으로 들고, 한 발로 설 때 골반이 기울지 않게 잡아 줍니다.',c:'#c27bff',v:'back'},
+  gastrocnemius:{n:'비복근',t:'종아리 위쪽 불룩한 근육. 무릎을 편 채 발끝으로 설 때 가장 많이 일합니다.',c:'#ff7a45',v:'back'},
+  soleus:{n:'가자미근',t:'비복근 아래 넓은 종아리 근육. 무릎을 굽히고 발끝으로 설 때 주로 일합니다.',c:'#e8b04a',v:'back'},
+  tibialis_anterior:{n:'전경골근',t:'정강이 앞 근육. 발끝을 몸 쪽으로 들어 올립니다. 걸을 때 발이 걸리지 않게 해 줍니다.',c:'#4fd18b',v:'front'},
+  fibularis:{n:'비골근',t:'종아리 바깥 근육. 발목이 바깥으로 꺾이지 않게 잡아 줍니다.',c:'#7aa7ff',v:'front'},
 };
 const KEYS = Object.keys(INFO), KEYOF={}; KEYS.forEach(k=>(INFO[k].m||[k]).forEach(m=>KEYOF[m]=k));
 const ROLE=['','주로 씀','도와줌','버텨줌'];
