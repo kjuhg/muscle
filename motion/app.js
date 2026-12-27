@@ -65,7 +65,7 @@ const floor=new THREE.Group(),disc=new THREE.Mesh(new THREE.CircleGeometry(1.25,
 world.add(neutral,floor);
 // 의자(앉는 면 높이 45cm)
 const chair=new THREE.Group(); { const m=new THREE.MeshStandardMaterial({color:0x4a5862,roughness:.85}),b=(w,h,d,x,y,z)=>{ const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); q.position.set(x,y,z); chair.add(q); }; b(.46,.035,.36,0,.4325,0); for(const x of [-.205,.205]) for(const z of [-.155,.155]) b(.035,.415,.035,x,.2075,z); } world.add(chair); chair.visible=false;
-const U = {uSide:{value:0},uSel:{value:-9}};
+const U = {uSide:{value:0},uSel:{value:-9},uEff:{value:0}};   // uEff: 지금 동작 위치(0 시작, 1 힘을 다 준 자세)
 // 만화 명암: 빛을 3단계로 끊는다. 쓰는 근육은 결이 살도록 부드러운 명암을 섞음
 const TOON=`{ vec3 N=normalize(normal),L=normalize(vec3(-.42,.62,.66)); float nl=dot(N,L); float s1=smoothstep(.02,.07,nl),s2=smoothstep(.62,.68,nl);
  float cel=.50+.36*s1+.16*s2*(1.-.6*mCl); float soft=.42+.62*clamp(nl*.62+.38,0.,1.); float k=mix(cel,soft,.62*mMus); k=mix(k,.98,mSoft);
@@ -80,13 +80,13 @@ function toonMat(color,lines=0){ const m=new THREE.MeshStandardMaterial({color,s
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;float mSoft=0.,mMus=0.,mCl=0.;').replace('#include <color_fragment>',lines?'diffuseColor.rgb*=.75+.9*step(.62,fract(sin(floor(atan(vP.x,vP.z)*'+lines+'.))*43.7));':'').replace('#include <output_fragment>',TOON); }; m.customProgramCacheKey=()=>'toon'+lines; return m; }
 // 근육 재질: 부위마다 정해진 색 + 결 + 힘줄 + 가장자리 어둡게(이웃 근육과 떨어져 보이도록)
 const muscleMat=ghost=>{ const mat=new THREE.MeshStandardMaterial({side:THREE.DoubleSide}); mat.onBeforeCompile=s=>{ Object.assign(s.uniforms,U);
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 bind,mcol;attribute vec2 fib;attribute float mid,tend;varying vec3 vB,vC;varying vec2 vF;varying float vM,vTd;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=bind;vC=mcol;vF=fib;vM=mid;vTd=tend;');
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 bind,mcol;attribute vec2 fib;attribute float mid,tend,mwork;varying vec3 vB,vC;varying vec2 vF;varying float vM,vTd,vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=bind;vC=mcol;vF=fib;vM=mid;vTd=tend;vW=mwork;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vB,vC;varying vec2 vF;varying float vM,vTd;uniform float uSel,uSide;float mSoft=0.,mMus=1.,mCl=0.;
+varying vec3 vB,vC;varying vec2 vF;varying float vM,vTd,vW;uniform float uSel,uSide,uEff;float mSoft=0.,mMus=1.,mCl=0.;
 float h1(float n){return fract(sin(n*127.1)*43758.5);}
 float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}`)
   .replace('#include <color_fragment>',`{ float w=fwidth(vF.x)+fwidth(vF.y); float k=n1(vF.x)*.55+n1(vF.x*2.9+vF.y*1.3)*.45; k=mix(k,.5,smoothstep(.4,1.2,w));
-    vec3 c=mix(vC,vec3(.80,.70,.56),.80*vTd); c*=.55+.85*k;
+    vec3 c=mix(vC,vec3(.80,.70,.56),.80*vTd); c*=.55+.85*k; c*=mix(1.,mix(.80,1.40,uEff),vW);
     if(uSel>-1.){ bool on=abs(vM-uSel)<.5; if(on) c*=1.12; else c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.12)*.30+.012; }
     diffuseColor.rgb=c; }`)
   .replace('#include <output_fragment>',TOON.replace('gl_FragColor=vec4(o,1.);','o*=mix(.22,1.,smoothstep(.10,.46,abs(N.z))); gl_FragColor=vec4(o,1.);')); }; return mat; };
@@ -150,8 +150,8 @@ function buildSkel(D){
       const iw=new Float32Array(n); for(let i=0;i<n;i++) iw[i]=Math.abs(P[i*3])>.18&&P[i*3+1]>.1?Rig.ss(.03,.075,Math.abs(P[i*3+1]-.262)):1, iw[i]*=Rig.ss(.07,.17,Math.hypot((Math.abs(P[i*3])-.15),(P[i*3+1]-.49)*.9,P[i*3+2]*.7)); g.setAttribute('inkw',new THREE.BufferAttribute(iw,1));
       // 힘줄: 근육 양 끝을 희게
       const td=new Float32Array(n),lim={}; for(let i=0;i<n;i++){ const k=who[i]+(P[i*3]>0?'L':'R'),y=P[i*3+1],L=lim[k]||(lim[k]=[9,-9]); L[0]=Math.min(L[0],y);L[1]=Math.max(L[1],y); }
-      for(let i=0;i<n;i++){ const k=parts[who[i]][0],L=lim[who[i]+(P[i*3]>0?'L':'R')],s=(P[i*3+1]-L[0])/(L[1]-L[0]),x=Math.abs(P[i*3]),y=P[i*3+1]; td[i]=/^biceps|triceps|brachiorad|forearm|rectus_f|hamstr/.test(k)?Math.max(R.ss(.16,.03,s),k==='biceps'?R.ss(.80,.95,s):0):k==='lower_lats'?R.ss(.075,.02,x+Math.max(0,y-.16)*.45):k==='lower_traps'?R.ss(.030,.006,x+(y-.28)*.6):k==='mid_traps'?R.ss(.030,.012,x+Math.abs(y-.60)*.5):0; } g.setAttribute('tend',new THREE.BufferAttribute(td,1)); g.setAttribute('bind',new THREE.BufferAttribute(P,3));g.setAttribute('mcol',new THREE.BufferAttribute(col,3));g.setAttribute('mid',new THREE.BufferAttribute(mid,1));g.setAttribute('fib',new THREE.BufferAttribute(fib,2)); },mm,
-      (k,q)=>k==='biceps'||k==='brachialis'?.007*bulge(k,q):/triceps|femoris|vastus|hamstr/.test(k)?.005*Math.sin(Math.PI*Math.min(1,Math.max(0,k[0]==='t'?(q[1]-.27)/.26:(q[1]+.48)/.5))):k==='glute_max'?.008*Math.sin(Math.PI*Math.min(1,Math.max(0,(q[1]+.15)/.27))):/delt/.test(k)&&k!=='posterior_delt'?.004:KEYOF[k]==='lats'||k==='teres_major'?.005*bulge(k,q):/_traps/.test(k)?.0075:k==='rhomboids'?-.005:0); };
+      for(let i=0;i<n;i++){ const k=parts[who[i]][0],L=lim[who[i]+(P[i*3]>0?'L':'R')],s=(P[i*3+1]-L[0])/(L[1]-L[0]),x=Math.abs(P[i*3]),y=P[i*3+1]; td[i]=/^biceps|triceps|brachiorad|forearm|rectus_f|hamstr/.test(k)?Math.max(R.ss(.16,.03,s),k==='biceps'?R.ss(.80,.95,s):0):k==='lower_lats'?R.ss(.075,.02,x+Math.max(0,y-.16)*.45):k==='lower_traps'?R.ss(.030,.006,x+(y-.28)*.6):k==='mid_traps'?R.ss(.030,.012,x+Math.abs(y-.60)*.5):0; } g.setAttribute('tend',new THREE.BufferAttribute(td,1)); const mw=new Float32Array(n); for(let i=0;i<n;i++){ const r=roleOf[KEYOF[parts[who[i]][0]]]; mw[i]=r===1?1:r===2?.55:r===3?.35:0; } g.setAttribute('mwork',new THREE.BufferAttribute(mw,1)); g.setAttribute('bind',new THREE.BufferAttribute(P,3));g.setAttribute('mcol',new THREE.BufferAttribute(col,3));g.setAttribute('mid',new THREE.BufferAttribute(mid,1));g.setAttribute('fib',new THREE.BufferAttribute(fib,2)); },mm,
+      (k,q)=>k==='biceps'||k==='brachialis'?.007*bulge(k,q):/triceps|femoris|vastus|hamstr/.test(k)?.005*Math.sin(Math.PI*Math.min(1,Math.max(0,k[0]==='t'?(q[1]-.27)/.26:(q[1]+.48)/.5))):k==='glute_max'?.008*Math.sin(Math.PI*Math.min(1,Math.max(0,(q[1]+.15)/.27))):/delt/.test(k)&&k!=='posterior_delt'?.004:KEYOF[k]==='lats'||k==='teres_major'?.005*bulge(k,q):/_traps/.test(k)?.0075:k==='rhomboids'?-.005:k==='gastrocnemius'?.011*Math.sin(Math.PI*Math.min(1,Math.max(0,(q[1]+.69)/.32))):k==='soleus'?.007*Math.sin(Math.PI*Math.min(1,Math.max(0,(q[1]+.77)/.30))):k==='tibialis_anterior'?.005*Math.sin(Math.PI*Math.min(1,Math.max(0,(q[1]+.78)/.31))):k==='fibularis'?.003*Math.sin(Math.PI*Math.min(1,Math.max(0,(q[1]+.80)/.33))):k==='glute_med'?.006*Math.sin(Math.PI*Math.min(1,Math.max(0,(q[1]+.03)/.18))):0); };
   body.add(G);
   const cover={teres_major:['lats','posterior_delt'],rhomboids:['upper_traps','mid_traps','lower_traps'],erector_spinae:['mid_traps','lower_traps','lats','rhomboids'],brachialis:['biceps'],rotator_cuff:['mid_traps','lower_traps','posterior_delt'],triceps_medial:['triceps_long','triceps_lateral'],vastus_group:['rectus_femoris']};
   const S={G,setBones,use:null,hold:null,layers:[],base:[],
@@ -161,7 +161,7 @@ function buildSkel(D){
 }
 let cur=-1;
 function show(t){
-  if (Math.abs(t-cur)<1e-5) return; cur=t;
+  if (Math.abs(t-cur)<1e-5) return; cur=t; U.uEff.value=t;
   const x=t*(POSES-1),i=Math.min(POSES-2,x|0),k=x-i;
   const fill=(g,A,B)=>{ const p=g.attributes.position.array,n=g.attributes.normal.array; for(let q=0;q<p.length;q++){ p[q]=A.pos[q]+(B.pos[q]-A.pos[q])*k; n[q]=A.nor[q]+(B.nor[q]-A.nor[q])*k; } g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true; };
   skel.setBones(i,k); skel.layers.forEach(L=>L.h.visible&&fill(L.g,L.fr[i],L.fr[i+1]));

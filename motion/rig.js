@@ -148,7 +148,12 @@ const LEG = new Set(['adductors','lateral_hamstrings','medial_hamstrings','rectu
 function deform(P,p,g,m){
   const alongU = dot(sub(p,J),u0);
   if (ARM.has(g)) return arm(P,p, g==='triceps_lateral'||g==='triceps_medial'||g==='brachialis' ? 1 : ss(-.03,.09,alongU));
-  if (LEG.has(g)) return leg(P,p, hipW(g,m,p));
+  if (LEG.has(g)){
+    // 종아리·정강이 근육: 아킬레스건이 없어 발목만 돌면 근육 길이가 그대로이므로, 발끝을 내리면(뒤꿈치 듦) 종아리를, 발끝을 들면 정강이 앞을 위쪽으로 줄인다
+    if (g==='gastrocnemius'||g==='soleus'||g==='tibialis_anterior'){ const a=P.aA[0]*P.aW, ta=g==='tibialis_anterior', c=Math.max(-.4,Math.min(1,ta?-a/.5:a/.55)), top=g==='gastrocnemius'?-.372:g==='soleus'?-.475:-.473, w=ta?ss(-.84,-.74,p[1]):1;
+      p = V(p[0], p[1]+(top-p[1])*.12*c*w, p[2]); }
+    return leg(P,p, hipW(g,m,p));
+  }
   if (g==='context_skin') return p[1]<-.4 ? leg(P,p,1) : arm(P,p,1);
   if (g==='context_bone'){
     if (p[1]<-.3) return leg(P,p,1);
