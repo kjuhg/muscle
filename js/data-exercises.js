@@ -84,6 +84,7 @@ db_z_press|덤벨 Z 프레스|wr|db|df ds|TRI tu ra ta
 db_halo|덤벨 헤일로|wr|db|df ds dr|tlg tu ob ta
 db_lateral_raise|사이드 레터럴 레이즈|wr|db|ds|tu df
 db_lean_lateral|린어웨이 레터럴 레이즈|wr|db|ds|
+side_lying_lateral|사이드라잉 레터럴 레이즈|wr|db|ds|df
 db_front_raise|프론트 레이즈|wr|db|df|pu ds
 db_rear_delt_fly|리어 델트 플라이|wr|db|dr|rh tm
 db_upright_row|덤벨 업라이트 로우|wr|db|ds tu|df bi

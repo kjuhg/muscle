@@ -14,7 +14,7 @@ export const VARIANTS = [
   ['데드리프트', [['db_deadlift', '덤벨'], ['deadlift', '바벨'], ['sumo_deadlift', '스모(바벨)'], ['rack_pull', '랙 풀']]],
   ['루마니안 데드리프트', [['db_rdl', '덤벨'], ['single_leg_rdl', '한 다리'], ['bb_rdl', '바벨']]],
   ['숄더 프레스', [['db_shoulder_press', '덤벨'], ['db_arnold_press', '아놀드'], ['band_shoulder_press', '밴드'], ['kb_press', '케틀벨'], ['bb_ohp', '바벨'], ['machine_shoulder_press', '머신'], ['db_z_press', 'Z 프레스(바닥에 앉아)']]],
-  ['레터럴 레이즈', [['db_lateral_raise', '덤벨'], ['db_lean_lateral', '한 손 기대서'], ['band_lateral', '밴드'], ['cable_lateral', '케이블']]],
+  ['레터럴 레이즈', [['db_lateral_raise', '덤벨'], ['db_lean_lateral', '한 손 기대서'], ['side_lying_lateral', '옆으로 누워서'], ['band_lateral', '밴드'], ['cable_lateral', '케이블']]],
   ['리어 델트 플라이', [['db_rear_delt_fly', '덤벨'], ['reverse_pec_deck', '머신']]],
   ['슈러그', [['db_shrug', '덤벨'], ['bb_shrug', '바벨'], ['overhead_shrug', '머리 위로']]],
   ['이두 컬', [['db_curl', '덤벨'], ['hammer_curl', '해머'], ['reverse_curl', '리버스'], ['zottman_curl', '조트맨'], ['concentration_curl', '컨센트레이션'], ['incline_db_curl', '인클라인'], ['spider_curl', '스파이더'], ['cross_body_hammer', '크로스바디 해머'], ['band_curl', '밴드'], ['bb_curl', '바벨'], ['ez_curl', '이지바'], ['preacher_curl', '프리처'], ['cable_curl', '케이블'], ['db_drag_curl', '드래그']]],

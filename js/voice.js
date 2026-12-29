@@ -5,7 +5,7 @@
 const ALIAS = {
   '로우':['db_row', 'db_row_wide', 'db_bent_row'], '덤벨로우':['db_row', 'db_row_wide', 'db_bent_row'],
   '스쿼트':['bw_squat', 'goblet_squat', 'db_squat'], '팔굽혀펴기':['pushup', 'knee_pushup'], '푸쉬업':['pushup'],
-  '레터럴':['db_lateral_raise'], '사레레':['db_lateral_raise'], '사이드레터럴':['db_lateral_raise'], '레터럴레이즈':['db_lateral_raise'],
+  '레터럴':['db_lateral_raise'], '사레레':['db_lateral_raise'], '사이드레터럴':['db_lateral_raise'], '레터럴레이즈':['db_lateral_raise'], '사이드라잉':['side_lying_lateral'], '누워서레터럴':['side_lying_lateral'],
   '턱걸이':['pullup', 'chinup'], '매달리기':['dead_hang'], '데드행':['dead_hang'], '카프':['standing_calf', 'single_calf'], '카프레이즈':['standing_calf', 'single_calf'],
   '브릿지':['hip_bridge', 'single_leg_bridge'], '힙브릿지':['hip_bridge'], '컬':['db_curl', 'hammer_curl'], '덤벨컬':['db_curl'], '이두컬':['db_curl'],
   '숄더프레스':['db_shoulder_press'], '런지':['reverse_lunge', 'db_lunge'], '윗몸일으키기':['situp', 'crunch'],
